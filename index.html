@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tele Tai Chi Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Palette from the TechSAge Tele Tai Chi poster (sage greens on white); seal red from the taiji symbol, used only for stamps.
+     Layout: controls bar on top; a Zoom window filling the screen with an app sidebar on its leading edge; drawers open over the gallery; nothing scrolls. */
+  --sage:#617B5B;
+  --sage-ink:#4A6045;
+  --sage-mid:#95B08E;
+  --sage-light:#B8CCB2;
+  --sage-wash:#E2E8E0;
+  --paper:#F5F7F4;
+  --cell:#FFFFFF;
+  --label:#1E241D;
+  --label2:#434C3F;
+  --sep:#CBD3C8;
+  --seal:#7B2B22;
+  --focus:#2E537E;
+  --zoom:#1C1C1E;
+  --zoom-tile:#2C2C2E;
+  --note:#F5A623;
+  --glass:rgba(245,247,244,.84);
+  --font:-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light;
+}
+*{box-sizing:border-box}
+html{font-size:20px}
+html.large{font-size:24px}
+html.large .page{min-height:0}
+html.large .dbody{gap:10px}
+html,body{margin:0;height:100%;background:#DDE3DA;color:var(--label);font-family:var(--font);line-height:1.35;-webkit-font-smoothing:antialiased;letter-spacing:-0.005em}
+body{overflow:hidden}
+button{font-family:inherit;font-size:inherit;color:inherit;letter-spacing:inherit}
+button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+h2,h3,p{margin:0}
+#root{height:100%;display:flex;flex-direction:column}
+
+/* ---------- Prototype controls ---------- */
+.demo{flex:none;background:#2B2F2A;color:#fff;padding:8px 14px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;font-size:16px}
+.demo-label{font-weight:600;color:#E4E9E2}
+.seg{display:flex;flex-wrap:wrap;background:rgba(255,255,255,.12);border-radius:10px;padding:3px;gap:2px}
+.seg button{background:transparent;border:0;border-radius:8px;color:#fff;min-height:44px;padding:4px 10px;font-size:16px;font-weight:500;cursor:pointer}
+.seg button[aria-current="step"]{background:#fff;color:#1E241D;font-weight:600}
+.demo-actions{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+.dbtn{background:rgba(255,255,255,.12);border:0;border-radius:10px;color:#fff;min-height:44px;padding:4px 10px;font-size:16px;font-weight:500;cursor:pointer}
+.dbtn[aria-pressed="true"]{background:#fff;color:#1E241D}
+.dbtn.next{background:var(--sage-light);color:#1E241D;font-weight:600}
+
+/* ---------- Stage ---------- */
+.stage{flex:1;min-height:0;padding:14px 16px 16px;display:flex;justify-content:center}
+.win{position:relative;width:100%;max-width:1400px;height:100%;border-radius:14px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 18px 40px rgba(30,40,28,.22)}
+.zoomwin{background:var(--zoom);color:#fff}
+.wbar{flex:none;display:flex;align-items:center;gap:12px;padding:9px 14px;background:#2C2C2E;font-size:17px;color:#fff}
+.wdots{display:flex;gap:8px}.wdots i{width:12px;height:12px;border-radius:50%;display:block}
+.wdots i:nth-child(1){background:#FF5F57}.wdots i:nth-child(2){background:#FEBC2E}.wdots i:nth-child(3){background:#28C840}
+.wtitle{flex:1;text-align:center;font-weight:600;margin-right:56px}
+.wbody{flex:1;min-height:0;display:flex;position:relative}
+
+/* gallery */
+.gallery{flex:1;min-width:0;padding:16px;display:flex;flex-direction:column;gap:12px}
+.zcap{font-size:.9rem;color:#D1D1D6}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;flex:1;align-content:start}
+.tile{background:var(--zoom-tile);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:150px}
+.ini{width:58px;height:58px;border-radius:50%;background:linear-gradient(180deg,#A5A9A2,#7B8078);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:22px;color:#fff;flex:none}
+.tile .nm{font-size:17px;color:#EBEBF5}
+.tile.fac .ini{background:linear-gradient(180deg,#4C8DFF,#0B5CFF)}
+.tag{font-size:16px;background:#fff;color:#000;border-radius:6px;padding:1px 8px;font-weight:600}
+.room{border:2px dashed #8E8E93;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.room .tiles{flex:none}
+.video{flex:1;background:#2C2C2E;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;position:relative}
+.video svg.fig{width:200px;height:200px}
+.strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.strip .tile{min-height:76px}
+.tile.cam{justify-content:flex-end;align-items:flex-start;padding:8px 10px}
+.tile.cam .ini{display:none}
+.tile.cam .nm{background:rgba(0,0,0,.45);border-radius:6px;padding:1px 8px;font-size:15px}
+.tile.c1{background:radial-gradient(circle at 50% 40%,#D7A98A 0 13%,transparent 14%),radial-gradient(ellipse 34% 30% at 50% 88%,#8C5A7A 0 99%,transparent 100%),linear-gradient(155deg,#F0D9B5,#B98F6B 60%,#6E8F62)}
+.tile.c2{background:radial-gradient(circle at 48% 42%,#B88468 0 13%,transparent 14%),radial-gradient(ellipse 36% 30% at 48% 90%,#3F6E9E 0 99%,transparent 100%),linear-gradient(200deg,#CFE0EC,#8FB2C9 55%,#E9D6A8)}
+.tile.c3{background:radial-gradient(circle at 52% 40%,#E3B99C 0 13%,transparent 14%),radial-gradient(ellipse 34% 30% at 52% 88%,#C9683F 0 99%,transparent 100%),linear-gradient(170deg,#E6E1D3,#A9B88C 55%,#7A6A54)}
+.strip .ini{width:38px;height:38px;font-size:16px}
+.chip{position:absolute;top:12px;right:12px;display:flex;align-items:center;gap:8px;background:rgba(245,247,244,.78);-webkit-backdrop-filter:saturate(160%) blur(18px);backdrop-filter:saturate(160%) blur(18px);color:var(--label);border-radius:999px;padding:8px 14px;font-size:18px;font-weight:500;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+
+/* ---------- Sidebar ---------- */
+.rail{flex:none;width:104px;display:flex;flex-direction:column;align-items:stretch;gap:2px;padding:8px 8px;background:#DCE4D8;color:var(--label);z-index:4;position:relative}
+.only{display:grid;grid-template-columns:20px 1fr;column-gap:5px;align-items:start;font-size:15px;font-weight:700;color:var(--sage-ink);text-align:left;padding:8px 10px 10px 8px;margin:0 -8px 8px;border-bottom:1px solid #C3CEBF;line-height:1.2;cursor:default;user-select:none}
+.brand{display:flex;justify-content:center;padding:8px 0 8px;margin:-8px -8px 0;background:var(--sage);pointer-events:none;user-select:none}
+.brand svg{width:54px;height:auto}
+.brand svg path,.brand svg ellipse{vector-effect:non-scaling-stroke;stroke-width:1.4px}
+.appwin .wtitle svg path,.appwin .wtitle svg ellipse{vector-effect:non-scaling-stroke;stroke-width:1.3px}
+.rail>*{flex-shrink:0}
+.appwin .wtitle svg{height:34px;width:auto}
+.appwin .wtitle .badge{position:absolute;right:0}
+.only svg{width:20px;height:20px;margin-top:1px}
+.only svg *{fill:var(--sage-ink)}
+.only{position:relative}
+.only .badge{position:absolute;right:-2px;bottom:-12px;transform:scale(.8)}
+.rbtn{background:none;border:0;border-radius:14px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 4px;cursor:pointer;color:var(--label);min-height:76px;font-size:17px;font-weight:500;line-height:1.15;text-align:center;position:relative}
+.rbtn .ico{width:42px;height:42px;border-radius:13px;background:#fff;display:flex;align-items:center;justify-content:center;color:var(--sage-ink)}
+.rbtn .ico svg{width:25px;height:25px}
+.rbtn[aria-expanded="true"]{background:rgba(97,123,91,.14)}
+.rbtn[aria-expanded="true"] .ico{background:var(--sage);color:#fff}
+.rbtn .st{font-size:15px;color:var(--label2);font-weight:500}
+.rbtn.isoff .ico{background:transparent;border:2px dashed var(--sage-mid);color:var(--label2)}
+.rail .spacer{flex:1}
+.drawer::before{content:"";position:absolute;inset:0;pointer-events:none;border-right:1px solid rgba(255,255,255,.85);border-top:1px solid rgba(255,255,255,.6)}
+
+.drawer{position:absolute;top:0;bottom:0;right:104px;width:440px;max-width:calc(100% - 104px);background:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,0) 38%),rgba(245,247,244,.72);-webkit-backdrop-filter:saturate(190%) blur(26px);backdrop-filter:saturate(190%) blur(26px);color:var(--label);z-index:3;display:flex;flex-direction:column;box-shadow:-12px 0 32px rgba(0,0,0,.28)}
+.drawer.anim{animation:slide .28s cubic-bezier(.2,.9,.3,1)}
+@keyframes slide{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}
+.dhead{flex:none;display:flex;align-items:center;gap:8px;padding:12px 14px 8px;min-height:62px}
+.dhead h2{font-size:1.3rem;font-weight:700;flex:1;letter-spacing:-.01em}
+.back{background:none;border:0;color:var(--sage-ink);font-weight:600;min-height:44px;min-width:44px;padding:0 6px 0 0;cursor:pointer;display:flex;align-items:center;gap:2px}
+.back svg{width:22px;height:22px}
+.close{background:rgba(97,123,91,.14);border:0;border-radius:50%;width:44px;height:44px;cursor:pointer;color:var(--sage-ink);display:flex;align-items:center;justify-content:center}
+.close svg{width:18px;height:18px}
+.dctl{flex:none;display:flex;gap:6px;align-items:center;padding:0 14px 8px}
+.capsule{background:rgba(97,123,91,.14);border:0;border-radius:999px;min-height:44px;padding:4px 14px;font-size:17px;font-weight:600;color:var(--sage-ink);cursor:pointer}
+.dbody{flex:1;min-height:0;overflow:auto;padding:6px 14px 16px;display:flex;flex-direction:column;gap:14px}
+.dbody>*{flex-shrink:0}
+
+/* content parts */
+.q{display:flex;flex-direction:column;gap:10px}
+.q h3{font-size:1.05rem;font-weight:600;text-wrap:balance}
+.foot{font-size:.9rem;color:var(--label2)}
+.lead{font-size:1rem}
+.group{background:var(--cell);border-radius:14px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.row{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--cell);border:0;min-height:2.7rem;padding:10px 16px;text-align:left;cursor:pointer;position:relative;font-size:1rem}
+.row+.row::before,.cellrow+.cellrow::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:1px solid var(--sep)}
+.row:active{background:var(--sage-wash)}
+.row[aria-pressed="true"]{font-weight:600}
+.chk{width:22px;height:22px;flex:none;color:var(--sage-ink)}
+.chev{width:16px;height:16px;flex:none;color:#9AA396}
+.cellrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;min-height:2.9rem;position:relative}
+.cellrow .sub{font-size:.85rem;color:var(--label2)}
+.pills{display:grid;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));gap:8px}
+.pill{position:relative;background:var(--cell);border:1.5px solid var(--sep);border-radius:999px;min-height:2.4rem;padding:4px 10px;cursor:pointer;font-size:.95rem;display:flex;align-items:center;justify-content:center;white-space:nowrap}
+.pill[aria-pressed="true"]{background:var(--sage);border-color:var(--sage);color:#fff;font-weight:600}
+.pill svg{position:absolute;left:9px;top:50%;transform:translateY(-50%);width:14px;height:14px}
+.btn{border:0;border-radius:14px;min-height:2.6rem;padding:8px 18px;font-size:1rem;font-weight:600;cursor:pointer}
+.btn.fill{background:var(--sage);color:#fff;width:100%}
+.btn.tint{background:rgba(97,123,91,.14);color:var(--sage-ink);width:100%}
+.btn.plain{background:var(--cell);color:var(--label);width:100%}
+.btnrow{display:flex;gap:8px}
+.btnrow .btn{flex:1}
+.ok{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--sage-ink)}
+.ok svg{width:24px;height:24px;flex:none}
+.card{background:var(--cell);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.shared{flex:none;display:flex;align-items:center;gap:8px;margin:-4px 16px 6px;font-size:.85rem;color:var(--label2)}
+.shared svg{flex:none}
+.privacy{display:flex;gap:8px;align-items:flex-start;font-size:.9rem;color:var(--label2)}
+.privacy svg{flex:none;margin-top:2px}
+.safety{background:#FFF4E0;border-radius:12px;padding:10px 12px;font-size:.9rem}
+.sw{width:64px;height:38px;border-radius:999px;background:#C4CBC1;border:0;position:relative;cursor:pointer;flex:none;transition:background .2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:32px;height:32px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.25);transition:transform .2s}
+.sw[aria-checked="true"]{background:var(--sage)}
+.sw[aria-checked="true"]::after{transform:translateX(26px)}
+.swl{display:flex;align-items:center;gap:8px}
+.swstate{font-size:15px;font-weight:600;color:var(--label2);min-width:28px;text-align:right}
+.big{font-size:1.7rem;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+
+/* banner */
+.banner{display:flex;gap:12px;align-items:flex-start;background:rgba(255,255,255,.82);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);border-radius:20px;padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.14)}
+.banner.anim{animation:drop .45s cubic-bezier(.2,.9,.3,1.2)}
+.banner .t{font-size:15px;color:var(--label2);display:flex;justify-content:space-between}
+.appicon{width:42px;height:42px;border-radius:11px;background:#fff;border:1px solid var(--sep);display:flex;align-items:center;justify-content:center;flex:none}
+@keyframes drop{from{transform:translateY(-14px);opacity:0}to{transform:none;opacity:1}}
+
+/* book */
+.pages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.page{background:#FCFBF7;border:1px solid #E5E0D2;border-radius:10px;padding:6px;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:78px}
+.page .stamp{width:36px;height:36px}
+.page b{font-size:16px;font-weight:600;color:var(--label2)}
+.stamps{display:flex;gap:2px;flex-wrap:wrap;justify-content:center}
+.stamp{width:40px;height:40px}
+.keyrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));font-size:15px;color:var(--label2);line-height:1.15;padding:0}
+.keyrow span{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:0 6px}
+.keyrow span+span{border-left:1px solid rgba(123,43,34,.22)}
+.keyrow em{font-style:normal}
+.keyrow .stamp{width:40px;height:40px;flex:none}
+.keyrow span{gap:4px}
+.legend{display:flex;flex-direction:column;gap:2px}
+.legend .cellrow{min-height:2.4rem;padding:6px 14px;justify-content:flex-start;gap:10px}
+.legend .stamp{width:32px;height:32px}
+.cert{background:#FCFBF7;border:1px solid #E5E0D2;border-radius:18px;padding:20px 16px;text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center}
+.cert .stamp{width:72px;height:72px}
+
+/* circle */
+.people{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:10px 6px}
+.person{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;position:relative;padding:4px 0;min-height:44px}
+.person .ini{width:52px;height:52px;font-size:20px}
+.person[aria-pressed="true"] .ini{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--sage)}
+.person .bchk{position:absolute;top:36px;right:8px;width:22px;height:22px;border-radius:50%;background:var(--sage);display:flex;align-items:center;justify-content:center;border:2px solid #fff}
+.person .bchk svg{width:12px;height:12px}
+.plant{background:var(--cell);border-radius:18px;padding:12px 14px;display:flex;gap:14px;align-items:center}
+.plant svg{width:96px;height:116px;flex:none}
+.topic{background:var(--cell);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;border-left:0}
+
+/* action sheet */
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.32);z-index:10;display:flex;flex-direction:column;justify-content:flex-end;padding:10px;gap:8px;animation:fade .2s}
+.sheet{background:rgba(250,250,248,.92);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);border-radius:16px;overflow:hidden;animation:up .3s cubic-bezier(.2,.9,.3,1)}
+.sheet .msg{padding:14px;text-align:center;font-size:.9rem;color:var(--label2);border-bottom:1px solid var(--sep)}
+.sheet .msg b{display:block;color:var(--label);margin-bottom:2px}
+.sheet button{width:100%;background:none;border:0;min-height:56px;font-size:1rem;cursor:pointer;color:var(--label)}
+.sheet.cancel button{font-weight:600;color:var(--sage-ink)}
+@keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+
+/* standalone window between classes */
+.desk{flex:1;min-height:0;border-radius:14px;width:100%;max-width:1400px;position:relative;overflow:hidden;background:radial-gradient(circle at 20% 25%,#B8CCB2 0,transparent 45%),radial-gradient(circle at 80% 70%,#95B08E 0,transparent 50%),linear-gradient(135deg,#E2E8E0,#C9D6C4);display:flex;align-items:center;justify-content:center;padding:24px}
+.desk .note-zoom{position:absolute;top:20px;left:24px;max-width:270px;font-size:16px;line-height:1.35;color:#fff;background:#2B2F2A;border-radius:10px;padding:10px 14px;box-shadow:0 6px 16px rgba(0,0,0,.18)}
+.note-zoom b{display:block;color:var(--sage-light);font-size:14px;font-weight:700;margin-bottom:2px}
+.appwin{position:relative;width:600px;max-width:100%;height:100%;max-height:700px;border-radius:14px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 18px 40px rgba(30,40,28,.25);background:rgba(255,255,255,.3)}
+.appwin .wbar{background:var(--sage);color:#fff;padding:11px 14px}
+.appwin .wtitle{justify-content:center;position:relative;margin-right:0;font-size:20px;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+.appwin .drawer{box-shadow:inset 1px 0 0 rgba(255,255,255,.8);width:auto;right:0;max-width:none;animation:none}
+
+/* ---------- Design notes ---------- */
+.badge{background:var(--note);color:#000;border:0;border-radius:50%;width:28px;height:28px;min-width:28px;font-size:15px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;vertical-align:middle;margin-left:4px;flex:none;box-shadow:0 0 0 2px #fff}
+.badge.on{box-shadow:0 0 0 2px #fff,0 0 0 5px #9A5B00}
+.rbtn .badge,.only .badge{margin:0}
+.hide-notes .badge,.hide-notes .pop{display:none!important}
+.ztabs{flex:none;display:flex;justify-content:center;gap:6px;padding:6px 14px 8px;background:#2C2C2E;border-top:1px solid #3A3A3C}
+.ztab{font-size:15px;color:#AEAEB2;padding:4px 14px;border-radius:8px}
+.ztab.on{background:#3A3A3C;color:#fff;font-weight:600}
+.hmain{flex:1;min-width:0;display:flex;flex-direction:column;background:linear-gradient(180deg,#EEF2EC,#DCE4D8)}
+.hband{flex:none;position:relative;display:flex;justify-content:center;align-items:center;padding:12px;background:var(--sage)}
+.hband svg{height:40px;width:auto}
+.hband svg path,.hband svg ellipse{vector-effect:non-scaling-stroke;stroke-width:1.4px}
+.hband .badge{position:absolute;right:14px}
+.hbody{flex:1;min-height:0;position:relative;display:flex;justify-content:center;padding:18px}
+.zhome .drawer{position:relative;right:auto;top:auto;bottom:auto;width:520px;max-width:100%;align-self:flex-start;max-height:100%;border-radius:16px;box-shadow:0 10px 30px rgba(30,40,28,.16);background:rgba(255,255,255,.6)}
+.zhome .drawer::before{border:0}
+.hint{align-self:center;font-size:18px;color:var(--label2)}
+.zhome .note-zoom{position:absolute;top:18px;left:18px;max-width:230px;margin:0;font-size:16px;line-height:1.35;color:#fff;background:#2B2F2A;border-radius:10px;padding:10px 14px;box-shadow:0 6px 16px rgba(0,0,0,.18)}
+.note-zoom b{display:block;color:var(--sage-light);font-size:14px;font-weight:700;margin-bottom:2px}
+.pop{position:fixed;left:20px;bottom:20px;width:380px;max-width:calc(100vw - 40px);background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);border-radius:18px;box-shadow:0 14px 40px rgba(0,0,0,.28);padding:14px 16px;z-index:50;display:flex;flex-direction:column;gap:8px;font-size:17px;border:2px solid var(--note);animation:up .25s}
+.pop h3{font-size:18px;display:flex;align-items:center;gap:8px;padding-right:40px}
+.pop .nb{background:var(--note);border-radius:50%;width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex:none}
+.pop dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 10px}
+.pop dt{font-weight:600;color:var(--label2)}
+.pop dd{margin:0}
+.pop .close{position:absolute;top:10px;right:10px}
+
+@media (max-width:1000px){
+  body{overflow:auto}
+  .stage{min-height:760px}
+  .drawer{width:400px}
+  .strip{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .demo-actions{margin-left:0}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media (prefers-reduced-transparency:reduce){.drawer,.chip,.banner,.sheet,.pop{background:#F5F7F4!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.rail,.drawer,.chip,.banner,.sheet,.pop{background:#F5F7F4}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function(){
+"use strict";
+
+var NAMES={book:"My book",today:"Today’s way",circle:"Practice circle",tools:"Tools"};
+var STAGES=[["start","Start"],["before","Before class"],["video","Lesson video"],["after","After class"],["between","Between classes"],["end","End of program"]];
+var WAYS=[["gentle","Gentle — smaller movements"],["usual","As usual"],["more","A bit more — larger movements"]];
+var FEELS=[["good","Good"],["okay","Okay"],["tired","Tired"],["hurts","Something hurts"],["skip","Skip"]];
+var PARTS=["Neck","Shoulders","Back","Arms","Hips","Legs"];
+var MOMENTS=["Moved more easily","Felt calmer","Remembered the order","Less stiff"];
+var CLASSMATES=[["A","A."],["M","M."],["J","J."],["R","R."],["L","L."]];
+var CONTACTS=["Phone","Text","Email","Only in class"];
+var INTRO={
+  book:{what:"Collect a stamp for each lesson you do. Missed lessons are never shown.",priv:"Only you see your book."},
+  today:{what:"Before class, choose how to move today. After class, pick a small goal if you like. Goals are never marked as missed.",priv:"Only you see your choices."},
+  circle:{what:"Practise with 1 to 3 classmates between classes. You choose how many, who, and how to keep in touch.",priv:"Only the facilitator sees that you signed up."}
+};
+
+var NOTES={
+1:{t:"“Only on your screen”",p:"① Private by default: no comparison, no display to others.",e:"Phase 2: being seen raised by R2 and R4; being compared raised by R2 and R5, and by R3 on others’ behalf. Phase 1: 16 participants worried about being seen (Ch4).",g:"The sidebar appears only on the participant’s own screen, never in other participants’ Zoom view. A person icon marks what only the participant sees; a linked group icon marks Practice circle, the one tool that shares something (with the facilitator and the circle). The label is not a button: no lock, no tile, no fill. The person icon sits beside the text, not above it, so the label reads as a caption rather than one of the tool buttons below. No rankings or shared progress anywhere."},
+2:{t:"All three tools start off",p:"Cross-cutting condition: optional, can be paused or left at any time, with no consequence.",e:"Phase 2: R1, R3 and R5 asked that features stay optional (3 of 5). Deterding (2016): free entry and exit is one condition of autonomy support.",g:"The class runs the same with every tool off. Each tool explains itself before it is turned on."},
+3:{t:"Pause and Turn off in a fixed place",p:"Cross-cutting condition.",e:"Same evidence as note 2.",g:"Every tool has both controls under its title. Turning a tool off keeps what is stored and tells no one."},
+4:{t:"“How would you like to move today?”",p:"⑤ Adjust to today’s body.",e:"Phase 1 only: 4 participants found the movements too simple (Ch4). No Phase 2 evidence supports this principle.",g:"A private intention. The lesson video does not change. One question per screen."},
+5:{t:"Picture a movement instead",p:"⑤ Adjust to today’s body.",e:"Phase 1: 10 participants found visualization hard and 7 found it helpful (Ch4).",g:"Offered, never required. “None today” has its own row."},
+6:{t:"Last goal: “Try it today” or “Not today”",p:"③ No penalty for absence or for skipping.",e:"Phase 2: pressure or punishment raised by R2, R3 and R5 (3 of 5).",g:"A goal is never marked as met or missed."},
+7:{t:"Nothing to operate during the video",p:"Design object: pre-recorded video in Zoom, hosted by a facilitator.",e:"Phase 1: 39 participants described technology difficulties (Ch4).",g:"The sidebar shrinks to a label. Movement recognition is not prototyped; Ch6 discusses the conditions under which it could fit."},
+8:{t:"“How does your body feel now?”",p:"② Quick feedback, judged by one’s own body.",e:"Grounded in the participant’s own sensation, so no external score is needed.",g:"“Skip” is always offered. “Something hurts” points to the facilitator or a doctor."},
+9:{t:"Movements done “my own way”",p:"② and ⑤. Gameful design as skill atoms already in Tai Chi (Deterding, 2015).",e:"Card E (“My own version”) was shown to 0 of 5 in Phase 2 (Ch5), so this element has no Phase 2 reaction data.",g:"Picturing a movement counts as doing it."},
+10:{t:"A note that appears once",p:"Unpredictable recognition.",e:"Deci et al. (1999) on unexpected rewards and positive feedback (to verify before citing).",g:"Risk: variable rewards can keep people coming back compulsively. Guard: shown once, in words only, tied to the person’s own way, never repeated or chained. Ch6 discusses this."},
+11:{t:"“One small goal for next time?”",p:"② and ③. A self-chosen challenge with no failure state.",e:"Phase 2: pressure or punishment raised by R2, R3 and R5.",g:"“No goal this time” sits beside the other options with equal weight."},
+12:{t:"Stamps for lessons done",p:"③ No penalty for absence; ② feedback.",e:"Phase 1: 26 participants missed classes (Ch4). Phase 2: pressure or punishment raised by R2, R3 and R5.",g:"Original stamps inspired by the taiji symbol. Shape carries the meaning: round seal for done, square seal for done my own way, outline for pictured. No absences, streaks or “x of 16”."},
+13:{t:"Moments you noticed",p:"② Feedback from one’s own body.",e:"Click-only, so no typing is needed.",g:"“Nothing in particular” is a valid answer and sits on its own."},
+14:{t:"Practice circle sign-up",p:"④ Connection chosen and shaped by participants; ① private by default.",e:"Phase 1: 7 participants valued peers in a similar situation (Ch4). Phase 2: being seen raised by R2 and R4.",g:"Only the facilitator sees who is interested. A match needs both sides to agree."},
+15:{t:"Introduction in a small room",p:"④ Connection chosen and shaped by participants.",e:"The facilitator already hosts social time.",g:"An opening topic lowers the effort of a first conversation. Five minutes, then back to the main room."},
+16:{t:"The shared plant",p:"③ No penalty for absence; ① no comparison.",e:"Phase 2: being compared raised by R2 and R5.",g:"Cooperative and growth-only. No names or individual counts. A missed day takes nothing away."},
+17:{t:"Take a break or leave",p:"Cross-cutting condition.",e:"Same evidence as note 2.",g:"Others see only that the circle has changed. Leaving is shown in plain text, not as a warning."},
+18:{t:"The circle can continue",p:"④ Connection chosen and shaped by participants.",e:"Phase 1: 6 participants wanted contact to continue after the program (Ch4).",g:"Everyone chooses again at the end. Ending is quiet."},
+19:{t:"The same tools in Zoom between classes",p:"Design assumption about where the tools live.",e:"Ch5 did not report participants’ devices, so this placement is an assumption, not a finding. Zoom Apps can be opened in the Zoom desktop client outside a meeting (Zoom developer documentation).",g:"Between classes the participant opens Zoom without joining a meeting and finds My Tai Chi under Apps. This needs the Zoom desktop client (not the browser), a signed-in account and, on some accounts, an admin setting; a facilitator could send a link that opens the app directly. Inside a meeting, Zoom shows apps in a side panel, so the sidebar sits on the right."}
+};
+
+var S,lastOpen=null,bannerShown=false;
+function fresh(){
+  return {
+    stage:"start",open:"tools",
+    tools:{book:"off",today:"off",circle:"off"},
+    week:3,lesson:5,
+    way:null,picture:[],lastGoal:"A slightly larger reach in Movement 2",goalResp:null,
+    tb:"way",ta:"feel",
+    feel:null,hurt:[],ownWay:[],saved:false,bv:"home",
+    goal:null,goalMv:null,goalDone:false,
+    giftShown:false,giftNow:false,
+    book:[{n:1,m:["done"]},{n:2,m:["done","way"]},{n:3,m:["done","pictured"]},{n:4,m:["done","way"]}],
+    moments:{},
+    circle:{status:"none",step:"ask",size:null,contact:[],match:null,picks:[],confirmLeave:false,end:null},
+    leaves:6,practised:false,
+    notes:true,active:null,large:false
+  };
+}
+S=fresh();
+
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+var seen={};
+function badge(n){
+  if(seen[n])return "";
+  seen[n]=1;
+  return '<button type="button" class="badge'+(S.active===n?' on':'')+'" data-act="note" data-val="'+n+'" aria-label="Design note '+n+'">'+n+'</button>';
+}
+var CHK='<svg class="chk" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+var CHKW='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+var CHEV='<svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+var LOGO_RAIL='<svg viewBox="0 0 92 144" width="92" height="144" role="img" aria-label="My Tai Chi"><g fill="#FFFFFF" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round"><path transform="translate(21.0,40.0) scale(0.03,-0.03)" d="M1002 133Q984 136 977.5 119.5Q971 103 972 93Q967 94 962.5 93.5Q958 93 954 92Q947 92 941.5 92.5Q936 93 932 99Q933 107 928.5 127.0Q924 147 916.0 173.0Q908 199 899.0 224.5Q890 250 882.5 268.5Q875 287 871 292Q871 298 864.0 323.5Q857 349 847.5 380.5Q838 412 827 436Q820 453 814.0 463.0Q808 473 803 472Q801 487 796.5 508.0Q792 529 781.5 550.0Q771 571 749 583Q718 558 684.0 519.0Q650 480 621 436Q602 408 586 378Q585 376 582 371Q567 342 554.0 311.5Q541 281 549 261Q546 255 549.5 244.0Q553 233 558 221Q562 209 566.0 197.5Q570 186 569 178Q569 178 569 176Q569 170 569.0 156.5Q569 143 566 138Q569 134 574.5 133.5Q580 133 583 130Q579 122 582.0 113.0Q585 104 589 95Q595 83 597.5 69.5Q600 56 586 41Q585 26 581.5 12.0Q578 -2 572 -5Q551 0 531.0 -0.5Q511 -1 493 -3Q484 -4 475.5 -4.5Q467 -5 458 -5Q442 -5 425.5 -1.0Q409 3 392 15Q389 16 384.5 16.5Q380 17 376 17Q364 18 351.5 20.5Q339 23 335 35Q335 77 350.5 119.5Q366 162 389.0 201.5Q412 241 433 274Q444 292 453.5 307.5Q463 323 469 335Q459 358 445.5 385.5Q432 413 420 437Q407 465 397.0 483.5Q387 502 387 502Q372 532 366.0 549.5Q360 567 349 580Q339 574 331.5 556.5Q324 539 317.5 518.0Q311 497 303.0 479.5Q295 462 284 456L271 437Q255 413 229.5 375.5Q204 338 179.5 299.5Q155 261 139 232Q130 216 119.0 199.5Q108 183 94 170Q88 164 72.5 153.0Q57 142 40.5 133.5Q24 125 14 125Q42 178 72.0 235.0Q102 292 131.5 345.0Q161 398 186 437Q196 452 205.0 464.0Q214 476 222 486Q236 503 249.5 525.5Q263 548 272.5 570.0Q282 592 284 606Q288 608 298.0 618.5Q308 629 317.5 640.5Q327 652 327 655Q336 654 344.0 654.5Q352 655 359 656Q367 657 374.0 657.0Q381 657 386 655Q386 649 390.0 633.5Q394 618 400.0 600.5Q406 583 412.0 570.5Q418 558 422 559Q439 541 445.0 521.0Q451 501 458.5 481.0Q466 461 486 441Q485 440 485.0 438.5Q485 437 484 436Q480 427 483.5 419.0Q487 411 492 404Q494 401 495.5 398.0Q497 395 498 392Q505 397 509.5 405.0Q514 413 518 421Q531 421 546 436Q558 448 567.5 464.0Q577 480 578 489Q597 503 610.5 524.0Q624 545 639.0 565.5Q654 586 675 595Q673 597 676 601Q680 605 678 609Q646 590 625.0 559.0Q604 528 583 498Q570 498 564.0 483.0Q558 468 549 453Q547 451 544.0 452.0Q541 453 542 457Q559 484 580.0 514.5Q601 545 625.5 573.0Q650 601 675 620Q685 628 696.5 635.0Q708 642 712 652Q715 649 720.5 648.0Q726 647 729 643Q737 651 756.5 654.5Q776 658 786 646Q790 651 793.5 654.0Q797 657 800 658Q809 656 811.5 648.0Q814 640 817.0 632.0Q820 624 829 623Q832 612 835.5 598.5Q839 585 846 583Q843 580 843.0 574.5Q843 569 840 566Q842 565 845 562Q848 559 851.5 557.0Q855 555 860 558Q863 549 865.5 538.0Q868 527 866 518Q879 515 884.0 502.5Q889 490 891.0 476.0Q893 462 897 452Q898 450 899.5 445.5Q901 441 903 436Q904 433 905.5 430.0Q907 427 908 424Q916 404 926.0 379.0Q936 354 941.0 333.0Q946 312 942 304Q950 294 959.5 274.0Q969 254 974 249Q981 250 983.5 239.0Q986 228 987 214Q988 201 990.5 190.0Q993 179 999 178Q996 156 997.5 149.0Q999 142 1001 139Q1003 136 1002 133ZM519 75Q514 91 512.5 119.0Q511 147 508.0 176.5Q505 206 494 228Q484 213 468.0 186.5Q452 160 436.5 134.0Q421 108 411 91Q404 78 400.5 63.5Q397 49 402 38Q431 43 466.5 51.0Q502 59 519 75Z"/><path transform="translate(54.0,40.0) scale(0.03,-0.03)" d="M453 155Q452 141 436.5 127.0Q421 113 413 98Q386 91 376.5 72.5Q367 54 364.5 32.0Q362 10 356 -7Q350 -47 330.0 -81.0Q310 -115 294 -151Q276 -172 247.5 -181.5Q219 -191 191.5 -194.0Q164 -197 147 -198Q132 -176 131.5 -149.0Q131 -122 143.0 -96.5Q155 -71 176 -55Q176 -40 185.0 -30.0Q194 -20 205.0 -10.0Q216 0 222 14Q227 22 241.5 34.5Q256 47 272.5 61.5Q289 76 303.0 90.5Q317 105 322 115Q328 126 331.0 144.0Q334 162 335.0 178.5Q336 195 335 202Q325 197 316.0 188.5Q307 180 298 172Q282 156 264.0 142.5Q246 129 220 129Q192 141 170.0 163.0Q148 185 134 205Q112 280 88.5 354.0Q65 428 54 515Q64 508 80.0 486.5Q96 465 113.0 435.5Q130 406 142.5 373.0Q155 340 156 308Q176 292 185.0 265.0Q194 238 207 215Q229 220 252.5 235.5Q276 251 293 271Q305 286 319.5 313.5Q334 341 345.5 369.5Q357 398 360 415Q360 418 361 424Q361 433 363.0 442.5Q365 452 373 458Q381 454 384.0 456.0Q387 458 390 463Q391 464 391 464Q421 460 432.5 442.0Q444 424 444 399Q444 376 434.5 349.5Q425 323 413.0 299.5Q401 276 394 261Q399 250 397.0 229.5Q395 209 382 198Q384 173 396.0 174.0Q408 175 425 198Q428 194 435.0 184.5Q442 175 447.5 166.5Q453 158 453 155ZM304 10Q290 1 270.0 -17.5Q250 -36 232.0 -59.5Q214 -83 203.5 -106.5Q193 -130 198 -149Q205 -152 221.0 -148.0Q237 -144 238 -142Q244 -133 255.5 -114.5Q267 -96 278.5 -73.5Q290 -51 297.5 -28.5Q305 -6 304 10Z"/><ellipse cx="37.2" cy="14.8" rx="3.7" ry="3.5"/><path transform="translate(10.4,88.0) scale(0.04,-0.04)" d="M818 596Q826 580 816.5 574.0Q807 568 797 566Q765 561 728.0 560.5Q691 560 654 561Q614 562 575.5 561.5Q537 561 503 555Q480 506 462.5 448.0Q445 390 427 327Q418 296 404.5 251.0Q391 206 380.5 161.0Q370 116 369 83Q369 79 373.0 72.5Q377 66 380 61Q415 63 442.0 82.0Q469 101 494 119Q510 99 499.0 81.5Q488 64 472 48Q465 41 458.0 33.5Q451 26 448 18Q443 17 438.0 15.0Q433 13 428 10Q418 6 405.5 1.5Q393 -3 375 -1Q350 2 328.5 19.0Q307 36 290 45Q297 50 295.5 56.5Q294 63 301 67Q301 113 308.5 163.0Q316 213 327.0 262.0Q338 311 348 352Q362 405 374.5 456.0Q387 507 394 558Q354 561 313.5 560.5Q273 560 234 559Q180 557 129.5 557.5Q79 558 38 568Q41 572 38.0 575.0Q35 578 32 580Q29 583 27.5 585.0Q26 587 33 590Q64 606 107.5 617.5Q151 629 199.0 635.5Q247 642 293.0 644.5Q339 647 375 645Q382 645 391.0 645.0Q400 645 410 645Q431 646 453.0 645.5Q475 645 484 639Q513 646 552.0 646.5Q591 647 634.5 644.0Q678 641 718.5 635.0Q759 629 791 623Q799 616 800.0 606.5Q801 597 818 596Z"/><path transform="translate(43.5,88.0) scale(0.04,-0.04)" d="M475 22Q469 24 467.0 20.0Q465 16 463 10Q461 3 457.5 -2.5Q454 -8 446 -3Q440 19 438.0 44.5Q436 70 431.0 93.0Q426 116 411 129Q391 107 365.0 86.0Q339 65 333 48Q325 44 316.5 40.0Q308 36 300 31Q272 17 242.5 5.0Q213 -7 182 -3Q154 1 123.5 11.5Q93 22 76 44Q73 51 73.0 56.5Q73 62 65 66Q81 200 138.5 291.0Q196 382 292 440Q295 445 300.5 447.5Q306 450 308 456Q322 447 339.5 443.0Q357 439 374 438Q408 389 430.5 327.5Q453 266 475 204Q474 190 476.0 175.5Q478 161 481 146Q486 117 488.0 85.5Q490 54 475 22ZM398 207Q396 217 389.0 244.0Q382 271 370.5 302.0Q359 333 344.5 356.5Q330 380 314 381Q269 351 241.5 313.5Q214 276 194.5 231.0Q175 186 151 132Q154 129 154.0 123.5Q154 118 152 112Q151 106 150.5 100.0Q150 94 153 91Q187 82 217.0 91.5Q247 101 275 114Q293 123 310.0 129.5Q327 136 343 136Q344 146 355.0 160.0Q366 174 379.0 187.5Q392 201 398 207Z"/><path transform="translate(63.2,88.0) scale(0.04,-0.04)" d="M283 106Q275 87 273.5 66.0Q272 45 279 34Q264 20 239.5 14.5Q215 9 190.0 7.0Q165 5 146 -1Q134 1 123.5 7.0Q113 13 102 18Q94 33 93.0 60.5Q92 88 97.5 121.0Q103 154 113 186Q113 188 119.5 209.0Q126 230 135.0 258.0Q144 286 152.0 309.5Q160 333 164 339Q169 358 177.5 371.0Q186 384 194.0 397.0Q202 410 205 429Q216 434 218.0 440.5Q220 447 227 456Q234 438 231.5 418.0Q229 398 225 380Q224 375 223.5 371.0Q223 367 222 363Q224 357 217.0 334.0Q210 311 201 281Q192 255 183.5 227.5Q175 200 170.5 177.0Q166 154 168 143Q167 135 165.0 120.0Q163 105 161 98Q170 90 189.0 90.5Q208 91 230.0 95.0Q252 99 269 103Q273 104 276.5 104.5Q280 105 283 106ZM357 584Q355 577 352.0 570.0Q349 563 349 552Q345 552 338.0 543.5Q331 535 315.5 527.0Q300 519 267 519Q254 526 247.0 538.0Q240 550 232 560Q237 604 253.5 627.0Q270 650 314 636Q324 637 333.0 626.5Q342 616 349.0 603.0Q356 590 357 584Z"/><path transform="translate(12.4,134.0) scale(0.04,-0.04)" d="M766 147Q765 137 756.5 130.0Q748 123 747 112Q739 109 730.5 106.0Q722 103 713 100Q656 79 585.5 56.0Q515 33 436.0 18.0Q357 3 274 6Q223 8 173.5 18.5Q124 29 94 55Q83 76 85.5 106.0Q88 136 97.5 169.0Q107 202 116 231Q119 240 122.0 248.5Q125 257 127 264Q135 292 142.0 319.5Q149 347 159 373Q168 397 180.5 421.0Q193 445 206 468Q217 490 230.0 513.5Q243 537 257 558Q278 589 301.0 614.0Q324 639 352 658Q360 663 378.0 662.0Q396 661 415.5 657.0Q435 653 445 647Q465 637 483.0 611.0Q501 585 516.5 555.0Q532 525 543 500Q556 473 567.0 448.5Q578 424 586 394Q587 392 585 390Q582 389 584 386Q575 375 562.0 365.0Q549 355 537 359Q527 363 520.0 381.5Q513 400 505 416Q490 447 476.0 476.0Q462 505 442 533Q433 545 420.0 560.5Q407 576 399 577Q384 578 374.5 566.5Q365 555 356 541Q350 530 342.5 520.0Q335 510 325 506Q295 443 263.0 380.5Q231 318 205.5 249.5Q180 181 168 98Q198 78 242.5 71.5Q287 65 332.5 67.0Q378 69 410 74Q473 84 534.5 100.0Q596 116 654.0 130.5Q712 145 766 147Z"/><path transform="translate(43.2,134.0) scale(0.04,-0.04)" d="M453 327Q443 291 440.5 252.0Q438 213 435.0 175.0Q432 137 420 104Q424 100 425.0 95.0Q426 90 427 85Q423 82 421.0 69.5Q419 57 417.0 42.5Q415 28 411 19Q406 10 391.0 5.5Q376 1 360.5 1.0Q345 1 338 8Q334 21 330.5 33.5Q327 46 322 58Q324 65 326.0 72.0Q328 79 330 87Q338 119 347.5 157.5Q357 196 362.0 235.5Q367 275 363 308Q333 290 305.0 260.0Q277 230 253.0 196.5Q229 163 209 134Q192 134 177.0 117.0Q162 100 149.5 76.5Q137 53 128.5 31.5Q120 10 116 -1Q112 -2 108.0 -3.5Q104 -5 100 -6Q93 -9 87.5 -10.5Q82 -12 76 -7Q69 4 68.0 25.0Q67 46 54 64Q73 98 82.5 140.5Q92 183 102.0 226.0Q112 269 132 302Q138 344 148.0 372.5Q158 401 169.5 424.5Q181 448 192.0 477.0Q203 506 212 549Q226 566 234.5 589.0Q243 612 250.0 636.0Q257 660 268 680Q270 680 275 684Q278 686 281.5 687.0Q285 688 290 684Q293 649 286.0 614.0Q279 579 269 543Q264 523 258.5 503.0Q253 483 250 462Q241 446 240.0 427.5Q239 409 225 392Q225 379 218.5 359.0Q212 339 205 320Q198 302 193.0 287.5Q188 273 191 268Q182 265 177.5 253.0Q173 241 169.0 227.5Q165 214 156 204Q165 204 183.5 218.0Q202 232 225.0 254.5Q248 277 271.0 302.5Q294 328 313.5 351.0Q333 374 343 388Q371 402 392.5 393.5Q414 385 429.0 366.0Q444 347 453 327Z"/><path transform="translate(61.2,134.0) scale(0.04,-0.04)" d="M283 106Q275 87 273.5 66.0Q272 45 279 34Q264 20 239.5 14.5Q215 9 190.0 7.0Q165 5 146 -1Q134 1 123.5 7.0Q113 13 102 18Q94 33 93.0 60.5Q92 88 97.5 121.0Q103 154 113 186Q113 188 119.5 209.0Q126 230 135.0 258.0Q144 286 152.0 309.5Q160 333 164 339Q169 358 177.5 371.0Q186 384 194.0 397.0Q202 410 205 429Q216 434 218.0 440.5Q220 447 227 456Q234 438 231.5 418.0Q229 398 225 380Q224 375 223.5 371.0Q223 367 222 363Q224 357 217.0 334.0Q210 311 201 281Q192 255 183.5 227.5Q175 200 170.5 177.0Q166 154 168 143Q167 135 165.0 120.0Q163 105 161 98Q170 90 189.0 90.5Q208 91 230.0 95.0Q252 99 269 103Q273 104 276.5 104.5Q280 105 283 106ZM357 584Q355 577 352.0 570.0Q349 563 349 552Q345 552 338.0 543.5Q331 535 315.5 527.0Q300 519 267 519Q254 526 247.0 538.0Q240 550 232 560Q237 604 253.5 627.0Q270 650 314 636Q324 637 333.0 626.5Q342 616 349.0 603.0Q356 590 357 584Z"/></g></svg>';
+var LOGO_TITLE='<svg viewBox="0 0 183 44" width="183" height="44" role="img" aria-label="My Tai Chi"><g fill="#FFFFFF" stroke="#FFFFFF" stroke-width="2.8" stroke-linejoin="round"><path transform="translate(2.0,34.0) scale(0.03,-0.03)" d="M1002 133Q984 136 977.5 119.5Q971 103 972 93Q967 94 962.5 93.5Q958 93 954 92Q947 92 941.5 92.5Q936 93 932 99Q933 107 928.5 127.0Q924 147 916.0 173.0Q908 199 899.0 224.5Q890 250 882.5 268.5Q875 287 871 292Q871 298 864.0 323.5Q857 349 847.5 380.5Q838 412 827 436Q820 453 814.0 463.0Q808 473 803 472Q801 487 796.5 508.0Q792 529 781.5 550.0Q771 571 749 583Q718 558 684.0 519.0Q650 480 621 436Q602 408 586 378Q585 376 582 371Q567 342 554.0 311.5Q541 281 549 261Q546 255 549.5 244.0Q553 233 558 221Q562 209 566.0 197.5Q570 186 569 178Q569 178 569 176Q569 170 569.0 156.5Q569 143 566 138Q569 134 574.5 133.5Q580 133 583 130Q579 122 582.0 113.0Q585 104 589 95Q595 83 597.5 69.5Q600 56 586 41Q585 26 581.5 12.0Q578 -2 572 -5Q551 0 531.0 -0.5Q511 -1 493 -3Q484 -4 475.5 -4.5Q467 -5 458 -5Q442 -5 425.5 -1.0Q409 3 392 15Q389 16 384.5 16.5Q380 17 376 17Q364 18 351.5 20.5Q339 23 335 35Q335 77 350.5 119.5Q366 162 389.0 201.5Q412 241 433 274Q444 292 453.5 307.5Q463 323 469 335Q459 358 445.5 385.5Q432 413 420 437Q407 465 397.0 483.5Q387 502 387 502Q372 532 366.0 549.5Q360 567 349 580Q339 574 331.5 556.5Q324 539 317.5 518.0Q311 497 303.0 479.5Q295 462 284 456L271 437Q255 413 229.5 375.5Q204 338 179.5 299.5Q155 261 139 232Q130 216 119.0 199.5Q108 183 94 170Q88 164 72.5 153.0Q57 142 40.5 133.5Q24 125 14 125Q42 178 72.0 235.0Q102 292 131.5 345.0Q161 398 186 437Q196 452 205.0 464.0Q214 476 222 486Q236 503 249.5 525.5Q263 548 272.5 570.0Q282 592 284 606Q288 608 298.0 618.5Q308 629 317.5 640.5Q327 652 327 655Q336 654 344.0 654.5Q352 655 359 656Q367 657 374.0 657.0Q381 657 386 655Q386 649 390.0 633.5Q394 618 400.0 600.5Q406 583 412.0 570.5Q418 558 422 559Q439 541 445.0 521.0Q451 501 458.5 481.0Q466 461 486 441Q485 440 485.0 438.5Q485 437 484 436Q480 427 483.5 419.0Q487 411 492 404Q494 401 495.5 398.0Q497 395 498 392Q505 397 509.5 405.0Q514 413 518 421Q531 421 546 436Q558 448 567.5 464.0Q577 480 578 489Q597 503 610.5 524.0Q624 545 639.0 565.5Q654 586 675 595Q673 597 676 601Q680 605 678 609Q646 590 625.0 559.0Q604 528 583 498Q570 498 564.0 483.0Q558 468 549 453Q547 451 544.0 452.0Q541 453 542 457Q559 484 580.0 514.5Q601 545 625.5 573.0Q650 601 675 620Q685 628 696.5 635.0Q708 642 712 652Q715 649 720.5 648.0Q726 647 729 643Q737 651 756.5 654.5Q776 658 786 646Q790 651 793.5 654.0Q797 657 800 658Q809 656 811.5 648.0Q814 640 817.0 632.0Q820 624 829 623Q832 612 835.5 598.5Q839 585 846 583Q843 580 843.0 574.5Q843 569 840 566Q842 565 845 562Q848 559 851.5 557.0Q855 555 860 558Q863 549 865.5 538.0Q868 527 866 518Q879 515 884.0 502.5Q889 490 891.0 476.0Q893 462 897 452Q898 450 899.5 445.5Q901 441 903 436Q904 433 905.5 430.0Q907 427 908 424Q916 404 926.0 379.0Q936 354 941.0 333.0Q946 312 942 304Q950 294 959.5 274.0Q969 254 974 249Q981 250 983.5 239.0Q986 228 987 214Q988 201 990.5 190.0Q993 179 999 178Q996 156 997.5 149.0Q999 142 1001 139Q1003 136 1002 133ZM519 75Q514 91 512.5 119.0Q511 147 508.0 176.5Q505 206 494 228Q484 213 468.0 186.5Q452 160 436.5 134.0Q421 108 411 91Q404 78 400.5 63.5Q397 49 402 38Q431 43 466.5 51.0Q502 59 519 75Z"/><path transform="translate(33.0,34.0) scale(0.03,-0.03)" d="M453 155Q452 141 436.5 127.0Q421 113 413 98Q386 91 376.5 72.5Q367 54 364.5 32.0Q362 10 356 -7Q350 -47 330.0 -81.0Q310 -115 294 -151Q276 -172 247.5 -181.5Q219 -191 191.5 -194.0Q164 -197 147 -198Q132 -176 131.5 -149.0Q131 -122 143.0 -96.5Q155 -71 176 -55Q176 -40 185.0 -30.0Q194 -20 205.0 -10.0Q216 0 222 14Q227 22 241.5 34.5Q256 47 272.5 61.5Q289 76 303.0 90.5Q317 105 322 115Q328 126 331.0 144.0Q334 162 335.0 178.5Q336 195 335 202Q325 197 316.0 188.5Q307 180 298 172Q282 156 264.0 142.5Q246 129 220 129Q192 141 170.0 163.0Q148 185 134 205Q112 280 88.5 354.0Q65 428 54 515Q64 508 80.0 486.5Q96 465 113.0 435.5Q130 406 142.5 373.0Q155 340 156 308Q176 292 185.0 265.0Q194 238 207 215Q229 220 252.5 235.5Q276 251 293 271Q305 286 319.5 313.5Q334 341 345.5 369.5Q357 398 360 415Q360 418 361 424Q361 433 363.0 442.5Q365 452 373 458Q381 454 384.0 456.0Q387 458 390 463Q391 464 391 464Q421 460 432.5 442.0Q444 424 444 399Q444 376 434.5 349.5Q425 323 413.0 299.5Q401 276 394 261Q399 250 397.0 229.5Q395 209 382 198Q384 173 396.0 174.0Q408 175 425 198Q428 194 435.0 184.5Q442 175 447.5 166.5Q453 158 453 155ZM304 10Q290 1 270.0 -17.5Q250 -36 232.0 -59.5Q214 -83 203.5 -106.5Q193 -130 198 -149Q205 -152 221.0 -148.0Q237 -144 238 -142Q244 -133 255.5 -114.5Q267 -96 278.5 -73.5Q290 -51 297.5 -28.5Q305 -6 304 10Z"/><ellipse cx="17.2" cy="10.4" rx="3.5" ry="3.3"/><path transform="translate(56.9,34.0) scale(0.03,-0.03)" d="M818 596Q826 580 816.5 574.0Q807 568 797 566Q765 561 728.0 560.5Q691 560 654 561Q614 562 575.5 561.5Q537 561 503 555Q480 506 462.5 448.0Q445 390 427 327Q418 296 404.5 251.0Q391 206 380.5 161.0Q370 116 369 83Q369 79 373.0 72.5Q377 66 380 61Q415 63 442.0 82.0Q469 101 494 119Q510 99 499.0 81.5Q488 64 472 48Q465 41 458.0 33.5Q451 26 448 18Q443 17 438.0 15.0Q433 13 428 10Q418 6 405.5 1.5Q393 -3 375 -1Q350 2 328.5 19.0Q307 36 290 45Q297 50 295.5 56.5Q294 63 301 67Q301 113 308.5 163.0Q316 213 327.0 262.0Q338 311 348 352Q362 405 374.5 456.0Q387 507 394 558Q354 561 313.5 560.5Q273 560 234 559Q180 557 129.5 557.5Q79 558 38 568Q41 572 38.0 575.0Q35 578 32 580Q29 583 27.5 585.0Q26 587 33 590Q64 606 107.5 617.5Q151 629 199.0 635.5Q247 642 293.0 644.5Q339 647 375 645Q382 645 391.0 645.0Q400 645 410 645Q431 646 453.0 645.5Q475 645 484 639Q513 646 552.0 646.5Q591 647 634.5 644.0Q678 641 718.5 635.0Q759 629 791 623Q799 616 800.0 606.5Q801 597 818 596Z"/><path transform="translate(83.4,34.0) scale(0.03,-0.03)" d="M475 22Q469 24 467.0 20.0Q465 16 463 10Q461 3 457.5 -2.5Q454 -8 446 -3Q440 19 438.0 44.5Q436 70 431.0 93.0Q426 116 411 129Q391 107 365.0 86.0Q339 65 333 48Q325 44 316.5 40.0Q308 36 300 31Q272 17 242.5 5.0Q213 -7 182 -3Q154 1 123.5 11.5Q93 22 76 44Q73 51 73.0 56.5Q73 62 65 66Q81 200 138.5 291.0Q196 382 292 440Q295 445 300.5 447.5Q306 450 308 456Q322 447 339.5 443.0Q357 439 374 438Q408 389 430.5 327.5Q453 266 475 204Q474 190 476.0 175.5Q478 161 481 146Q486 117 488.0 85.5Q490 54 475 22ZM398 207Q396 217 389.0 244.0Q382 271 370.5 302.0Q359 333 344.5 356.5Q330 380 314 381Q269 351 241.5 313.5Q214 276 194.5 231.0Q175 186 151 132Q154 129 154.0 123.5Q154 118 152 112Q151 106 150.5 100.0Q150 94 153 91Q187 82 217.0 91.5Q247 101 275 114Q293 123 310.0 129.5Q327 136 343 136Q344 146 355.0 160.0Q366 174 379.0 187.5Q392 201 398 207Z"/><path transform="translate(101.2,34.0) scale(0.03,-0.03)" d="M283 106Q275 87 273.5 66.0Q272 45 279 34Q264 20 239.5 14.5Q215 9 190.0 7.0Q165 5 146 -1Q134 1 123.5 7.0Q113 13 102 18Q94 33 93.0 60.5Q92 88 97.5 121.0Q103 154 113 186Q113 188 119.5 209.0Q126 230 135.0 258.0Q144 286 152.0 309.5Q160 333 164 339Q169 358 177.5 371.0Q186 384 194.0 397.0Q202 410 205 429Q216 434 218.0 440.5Q220 447 227 456Q234 438 231.5 418.0Q229 398 225 380Q224 375 223.5 371.0Q223 367 222 363Q224 357 217.0 334.0Q210 311 201 281Q192 255 183.5 227.5Q175 200 170.5 177.0Q166 154 168 143Q167 135 165.0 120.0Q163 105 161 98Q170 90 189.0 90.5Q208 91 230.0 95.0Q252 99 269 103Q273 104 276.5 104.5Q280 105 283 106ZM357 584Q355 577 352.0 570.0Q349 563 349 552Q345 552 338.0 543.5Q331 535 315.5 527.0Q300 519 267 519Q254 526 247.0 538.0Q240 550 232 560Q237 604 253.5 627.0Q270 650 314 636Q324 637 333.0 626.5Q342 616 349.0 603.0Q356 590 357 584Z"/><path transform="translate(122.7,34.0) scale(0.03,-0.03)" d="M766 147Q765 137 756.5 130.0Q748 123 747 112Q739 109 730.5 106.0Q722 103 713 100Q656 79 585.5 56.0Q515 33 436.0 18.0Q357 3 274 6Q223 8 173.5 18.5Q124 29 94 55Q83 76 85.5 106.0Q88 136 97.5 169.0Q107 202 116 231Q119 240 122.0 248.5Q125 257 127 264Q135 292 142.0 319.5Q149 347 159 373Q168 397 180.5 421.0Q193 445 206 468Q217 490 230.0 513.5Q243 537 257 558Q278 589 301.0 614.0Q324 639 352 658Q360 663 378.0 662.0Q396 661 415.5 657.0Q435 653 445 647Q465 637 483.0 611.0Q501 585 516.5 555.0Q532 525 543 500Q556 473 567.0 448.5Q578 424 586 394Q587 392 585 390Q582 389 584 386Q575 375 562.0 365.0Q549 355 537 359Q527 363 520.0 381.5Q513 400 505 416Q490 447 476.0 476.0Q462 505 442 533Q433 545 420.0 560.5Q407 576 399 577Q384 578 374.5 566.5Q365 555 356 541Q350 530 342.5 520.0Q335 510 325 506Q295 443 263.0 380.5Q231 318 205.5 249.5Q180 181 168 98Q198 78 242.5 71.5Q287 65 332.5 67.0Q378 69 410 74Q473 84 534.5 100.0Q596 116 654.0 130.5Q712 145 766 147Z"/><path transform="translate(147.8,34.0) scale(0.03,-0.03)" d="M453 327Q443 291 440.5 252.0Q438 213 435.0 175.0Q432 137 420 104Q424 100 425.0 95.0Q426 90 427 85Q423 82 421.0 69.5Q419 57 417.0 42.5Q415 28 411 19Q406 10 391.0 5.5Q376 1 360.5 1.0Q345 1 338 8Q334 21 330.5 33.5Q327 46 322 58Q324 65 326.0 72.0Q328 79 330 87Q338 119 347.5 157.5Q357 196 362.0 235.5Q367 275 363 308Q333 290 305.0 260.0Q277 230 253.0 196.5Q229 163 209 134Q192 134 177.0 117.0Q162 100 149.5 76.5Q137 53 128.5 31.5Q120 10 116 -1Q112 -2 108.0 -3.5Q104 -5 100 -6Q93 -9 87.5 -10.5Q82 -12 76 -7Q69 4 68.0 25.0Q67 46 54 64Q73 98 82.5 140.5Q92 183 102.0 226.0Q112 269 132 302Q138 344 148.0 372.5Q158 401 169.5 424.5Q181 448 192.0 477.0Q203 506 212 549Q226 566 234.5 589.0Q243 612 250.0 636.0Q257 660 268 680Q270 680 275 684Q278 686 281.5 687.0Q285 688 290 684Q293 649 286.0 614.0Q279 579 269 543Q264 523 258.5 503.0Q253 483 250 462Q241 446 240.0 427.5Q239 409 225 392Q225 379 218.5 359.0Q212 339 205 320Q198 302 193.0 287.5Q188 273 191 268Q182 265 177.5 253.0Q173 241 169.0 227.5Q165 214 156 204Q165 204 183.5 218.0Q202 232 225.0 254.5Q248 277 271.0 302.5Q294 328 313.5 351.0Q333 374 343 388Q371 402 392.5 393.5Q414 385 429.0 366.0Q444 347 453 327Z"/><path transform="translate(164.4,34.0) scale(0.03,-0.03)" d="M283 106Q275 87 273.5 66.0Q272 45 279 34Q264 20 239.5 14.5Q215 9 190.0 7.0Q165 5 146 -1Q134 1 123.5 7.0Q113 13 102 18Q94 33 93.0 60.5Q92 88 97.5 121.0Q103 154 113 186Q113 188 119.5 209.0Q126 230 135.0 258.0Q144 286 152.0 309.5Q160 333 164 339Q169 358 177.5 371.0Q186 384 194.0 397.0Q202 410 205 429Q216 434 218.0 440.5Q220 447 227 456Q234 438 231.5 418.0Q229 398 225 380Q224 375 223.5 371.0Q223 367 222 363Q224 357 217.0 334.0Q210 311 201 281Q192 255 183.5 227.5Q175 200 170.5 177.0Q166 154 168 143Q167 135 165.0 120.0Q163 105 161 98Q170 90 189.0 90.5Q208 91 230.0 95.0Q252 99 269 103Q273 104 276.5 104.5Q280 105 283 106ZM357 584Q355 577 352.0 570.0Q349 563 349 552Q345 552 338.0 543.5Q331 535 315.5 527.0Q300 519 267 519Q254 526 247.0 538.0Q240 550 232 560Q237 604 253.5 627.0Q270 650 314 636Q324 637 333.0 626.5Q342 616 349.0 603.0Q356 590 357 584Z"/></g></svg>';
+var ME='<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="6.5" r="3.5" fill="#55604F"/><path d="M3.5 18c0-4 2.9-6.6 6.5-6.6s6.5 2.6 6.5 6.6z" fill="#55604F"/></svg>';
+var US='<svg viewBox="0 0 36 20" width="32" height="18" aria-hidden="true" fill="#55604F"><circle cx="7" cy="5.5" r="3"/><circle cx="18" cy="5.5" r="3"/><circle cx="29" cy="5.5" r="3"/><path d="M2 18c0-3.8 2.2-6.4 5-6.4s5 2.6 5 6.4z"/><path d="M13 18c0-3.8 2.2-6.4 5-6.4s5 2.6 5 6.4z"/><path d="M24 18c0-3.8 2.2-6.4 5-6.4s5 2.6 5 6.4z"/><path d="M10.5 13.6h4M21.5 13.6h4" stroke="#55604F" stroke-width="1.8" stroke-linecap="round"/></svg>';
+var LOCK_UNUSED='<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><rect x="4" y="9" width="12" height="9" rx="2.5" fill="#55604F"/><path d="M7 9V6.5a3 3 0 016 0V9" fill="none" stroke="#55604F" stroke-width="2"/></svg>';
+var OKI='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#617B5B"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+var XI='<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4 4l10 10M14 4L4 14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+var BACKI='<svg viewBox="0 0 22 22" aria-hidden="true"><path d="M14 4l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+/* Original taiji-inspired seals. Shape carries meaning; colour is secondary. */
+function taiji(fill){
+  if(fill){
+    return '<circle cx="20" cy="20" r="12" fill="#FCFBF7" stroke="#7B2B22" stroke-width="1.5"/>'+
+      '<path d="M20 8a12 12 0 0 1 0 24a6 6 0 0 1 0-12a6 6 0 0 0 0-12z" fill="#7B2B22"/>'+
+      '<circle cx="20" cy="14" r="2" fill="#7B2B22"/><circle cx="20" cy="26" r="2" fill="#FCFBF7"/>';
+  }
+  return '<circle cx="20" cy="20" r="12" fill="none" stroke="#7B2B22" stroke-width="1.6"/>'+
+    '<path d="M20 8a6 6 0 0 1 0 12a6 6 0 0 0 0 12" fill="none" stroke="#7B2B22" stroke-width="1.6"/>'+
+    '<circle cx="20" cy="14" r="1.8" fill="none" stroke="#7B2B22" stroke-width="1.4"/><circle cx="20" cy="26" r="1.8" fill="none" stroke="#7B2B22" stroke-width="1.4"/>';
+}
+var STAMPTXT={done:"Done",way:"Done my own way",pictured:"Pictured in my mind"};
+function stamp(t,cls){
+  var frame;
+  if(t==="done")frame='<circle cx="20" cy="20" r="17.5" fill="none" stroke="#7B2B22" stroke-width="2.2"/>'+taiji(true);
+  else if(t==="way")frame='<rect x="3" y="3" width="34" height="34" rx="4" fill="none" stroke="#7B2B22" stroke-width="2.2"/>'+'<g transform="rotate(90 20 20)">'+taiji(true)+'</g>';
+  else frame='<circle cx="20" cy="20" r="17.5" fill="none" stroke="#7B2B22" stroke-width="1.8" stroke-dasharray="3.5 3"/>'+taiji(false);
+  return '<svg class="stamp '+(cls||'')+'" viewBox="0 0 40 40" role="img" aria-label="'+STAMPTXT[t]+'">'+frame+'</svg>';
+}
+
+var ICON={
+  book:'<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 6.5C7.5 5 11 5.2 14 7v15c-3-1.8-6.5-2-10-.5zM24 6.5C20.5 5 17 5.2 14 7v15c3-1.8 6.5-2 10-.5z" fill="currentColor"/></svg>',
+  today:'<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="5" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 3v3M14 22v3M3 14h3M22 14h3M6.2 6.2l2.1 2.1M19.7 19.7l2.1 2.1M6.2 21.8l2.1-2.1M19.7 8.3l2.1-2.1"/></g></svg>',
+  circle:'<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="10" cy="10" r="4" fill="currentColor"/><circle cx="19" cy="11" r="3.4" fill="currentColor"/><path d="M2.5 22c.5-4.5 3.8-7 7.5-7s7 2.5 7.5 7zM15.5 22c.2-2.2-.4-4.2-1.6-5.6 1.4-.9 3-1.3 5-1.3 3.2 0 5.8 2.2 6.3 6.9z" fill="currentColor"/></svg>',
+  tools:'<svg viewBox="0 0 28 28" aria-hidden="true"><g stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 8h18M5 14h18M5 20h18"/></g><circle cx="10" cy="8" r="3" fill="#E2E8E0" stroke="currentColor" stroke-width="2.2"/><circle cx="18" cy="14" r="3" fill="#E2E8E0" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="20" r="3" fill="#E2E8E0" stroke="currentColor" stroke-width="2.2"/></svg>'
+};
+
+function on(k){return S.tools[k]!=="off"}
+function active(k){return S.tools[k]==="on"}
+function has(a,v){return a.indexOf(v)>-1}
+function toggle(a,v){var i=a.indexOf(v);if(i>-1)a.splice(i,1);else a.push(v)}
+var MVS=[1,2,3,4,5,6].map(function(n){return [n,"Movement "+n]});
+
+function list(act,items,isSel,chev){
+  return '<div class="group">'+items.map(function(it){
+    var s=isSel(it[0]);
+    return '<button type="button" class="row" data-act="'+act+'" data-val="'+esc(it[0])+'" aria-pressed="'+s+'"><span>'+esc(it[1])+'</span>'+(s?CHK:(chev?CHEV:''))+'</button>';
+  }).join("")+'</div>';
+}
+function pills(act,items,isSel,cols){
+  return '<div class="pills" style="--cols:'+(cols||3)+'">'+items.map(function(it){
+    var s=isSel(it[0]);
+    return '<button type="button" class="pill" data-act="'+act+'" data-val="'+esc(it[0])+'" aria-pressed="'+s+'"><span>'+esc(it[1])+'</span></button>';
+  }).join("")+'</div>';
+}
+function privacy(t,g){return '<p class="privacy">'+(g?US:ME)+'<span>'+t+'</span></p>'}
+
+/* ---------- Zoom gallery ---------- */
+var PEOPLE=[["F","Facilitator",true],["A","A.",false,1],["M","M.",false],["J","J.",false,2],["R","R.",false,3],["L","L.",false],["Y","You",false]];
+function tiles(cls,listp){
+  return '<div class="'+cls+'">'+(listp||PEOPLE).map(function(p){
+    return '<div class="tile'+(p[2]?' fac':'')+(p[3]?' cam c'+p[3]:'')+'"><div class="ini" aria-hidden="true">'+p[0]+'</div><div class="nm">'+(p[2]?'<span class="tag">Facilitator</span>':esc(p[1]))+'</div></div>';
+  }).join("")+'</div>';
+}
+function figure(){
+  return '<svg class="fig" viewBox="0 0 200 200" role="img" aria-label="Placeholder for the pre-recorded lesson video: a seated figure">'+
+  '<rect x="60" y="120" width="80" height="10" rx="3" fill="#636366"/><rect x="66" y="130" width="8" height="50" fill="#636366"/><rect x="126" y="130" width="8" height="50" fill="#636366"/>'+
+  '<circle cx="100" cy="48" r="16" fill="none" stroke="#D1D1D6" stroke-width="5"/>'+
+  '<path d="M100 66v52M100 82c-18 4-34-4-44-16M100 82c18 4 34-4 44-16M100 118h-24v40M100 118h24v40" fill="none" stroke="#D1D1D6" stroke-width="5" stroke-linecap="round"/></svg>';
+}
+function gallery(){
+  var st=S.stage;
+  if(st==="start")return '<div class="gallery"><p class="zcap">Waiting room. Class has not started yet.</p>'+tiles("tiles")+'</div>';
+  if(st==="video"){
+    var w=on("today")&&S.way?WAYS.filter(function(x){return x[0]===S.way})[0][1].split(" —")[0]:null;
+    return '<div class="gallery"><div class="video"><div class="chip">'+ME+'<span>My Tai Chi'+(w?' · Today: '+esc(w):'')+'</span>'+badge(7)+'</div>'+figure()+'<p><b>Lesson video</b></p><p class="zcap">Pre-recorded seated lesson, Lesson '+S.lesson+'</p></div>'+tiles("strip")+'</div>';
+  }
+  if(st==="before"&&S.circle.status==="intro"){
+    return '<div class="gallery"><p class="zcap">Social time with the facilitator</p><div class="room"><p><b>Small room</b> with A., M. and you, for about 5 minutes</p>'+
+      tiles("tiles",[["A","A.",false],["M","M.",false],["Y","You",false]])+'</div><p class="zcap">Everyone else stays in the main room.</p></div>';
+  }
+  return '<div class="gallery"><p class="zcap">Social time with the facilitator, about 10 minutes '+(st==="before"?"before":"after")+' the lesson</p>'+tiles("tiles")+'</div>';
+}
+
+/* ---------- Sidebar ---------- */
+function rail(){
+  var h='<nav class="rail" aria-label="My Tai Chi">'+(S.stage==="between"||S.stage==="end"?'':'<div class="brand">'+LOGO_RAIL+'</div>')+'<div class="only">'+ME+'<span>Only on your screen</span>'+badge(1)+'</div>';
+  ["today","book","circle"].forEach(function(k){
+    var st=S.tools[k]==="off"?"Off":(S.tools[k]==="paused"?"Paused":"");
+    h+='<button type="button" class="rbtn'+(st==="Off"?' isoff':'')+'" data-act="open" data-val="'+k+'" aria-expanded="'+(S.open===k)+'"><span class="ico">'+ICON[k]+'</span><span>'+NAMES[k]+'</span>'+(st?'<span class="st">'+st+'</span>':'')+'</button>';
+  });
+  h+='<span class="spacer"></span><button type="button" class="rbtn" data-act="open" data-val="tools" aria-expanded="'+(S.open==="tools")+'"><span class="ico">'+ICON.tools+'</span><span>Tools</span></button></nav>';
+  return h;
+}
+
+function drawer(){
+  var k=S.open;if(!k){lastOpen=null;return "";}
+  var r=content(k);
+  var head='<div class="dhead">'+(r.back?'<button type="button" class="back" data-act="'+r.back[0]+'" data-val="'+r.back[1]+'">'+BACKI+'Back</button>':'')+
+    '<h2>'+(r.title||NAMES[k])+'</h2><button type="button" class="close" data-act="close" aria-label="Close">'+XI+'</button></div>';
+  var shr=(k==="circle"&&on(k))?'<p class="shared">'+US+'<span>Shared with the facilitator and your circle</span></p>':'';
+  var ctl=(k!=="tools"&&on(k))?'<div class="dctl">'+badge(3)+'<button type="button" class="capsule" data-act="pause" data-val="'+k+'">'+(S.tools[k]==="paused"?"Resume":"Pause")+'</button><button type="button" class="capsule" data-act="off" data-val="'+k+'">Turn off</button></div>':'';
+  var an=lastOpen!==k;lastOpen=k;
+  return '<section class="drawer'+(an?' anim':'')+'" aria-label="'+NAMES[k]+'">'+head+shr+ctl+'<div class="dbody">'+r.body+'</div>'+(r.sheet||'')+'</section>';
+}
+
+function offIntro(k){
+  return {body:'<div class="card"><p class="lead">'+INTRO[k].what+'</p>'+privacy(INTRO[k].priv,k==="circle")+'</div>'+
+    '<button type="button" class="btn fill" data-act="turnon" data-val="'+k+'">Turn on '+NAMES[k]+'</button><p class="foot">You can turn it off any time. Your class stays the same either way. '+badge(2)+'</p>'};
+}
+
+function content(k){
+  if(k==="tools")return toolsView();
+  if(S.tools[k]==="off")return offIntro(k);
+  if(S.tools[k]==="paused")return {body:'<div class="card"><p>Paused. Nothing is added while this tool is paused.</p></div><button type="button" class="btn fill" data-act="pause" data-val="'+k+'">Resume</button>'};
+  if(k==="today")return todayView();
+  if(k==="book")return bookView();
+  return circleView();
+}
+
+function toolsView(){
+  var h='<div class="q"><h3>Three optional tools. All are off. Turn on any you like, any time. '+badge(2)+'</h3><div class="group">';
+  ["today","book","circle"].forEach(function(k){
+    var isOn=on(k);
+    h+='<div class="cellrow"><div><div>'+NAMES[k]+'</div><div class="sub">'+INTRO[k].what.split(". ")[0]+'.</div></div>'+
+      '<span class="swl"><span class="swstate" aria-hidden="true">'+(isOn?"On":"Off")+'</span><button type="button" class="sw" role="switch" aria-checked="'+isOn+'" aria-label="'+NAMES[k]+'" data-act="switch" data-val="'+k+'"></button></span></div>';
+  });
+  h+='</div><p class="foot">Turning a tool off changes nothing about your class.</p></div>';
+  return {body:h};
+}
+
+/* Today's way */
+function todayView(){
+  var st=S.stage;
+  if(st==="before"){
+    if(S.tb==="way")return {body:'<div class="q"><h3>How would you like to move today? '+badge(4)+'</h3>'+list("way",WAYS,function(v){return S.way===v},true)+'<p class="foot">The video stays the same. This is a note for yourself.</p></div>'};
+    if(S.tb==="pic")return {back:["tb","way"],body:'<div class="q"><h3>Picture any movement in your mind instead? '+badge(5)+'</h3>'+
+      pills("pic",MVS,function(v){return has(S.picture,Number(v))})+pills("pic",[["none","None today"]],function(){return has(S.picture,"none")},1)+
+      '<p class="foot">Picturing a movement counts as doing it.</p></div><button type="button" class="btn fill" data-act="tb" data-val="'+(S.lastGoal?"goal":"done")+'"'+(S.picture.length?'':' disabled style="opacity:.45"')+'>Next</button>'};
+    if(S.tb==="goal")return {back:["tb","pic"],body:'<div class="card"><p class="foot">Your small goal from last time '+badge(6)+'</p><p class="lead"><b>'+esc(S.lastGoal)+'</b></p></div>'+
+      list("goalresp",[["try","Try it today"],["not","Not today"]],function(v){return S.goalResp===v},true)+'<p class="foot">Either is fine. Nothing is recorded as missed.</p>'};
+    var w=S.way?WAYS.filter(function(x){return x[0]===S.way})[0][1]:"Not chosen";
+    var p=has(S.picture,"none")||!S.picture.length?"None today":"Movement "+S.picture.join(", ");
+    return {back:["tb",S.lastGoal?"goal":"pic"],body:'<p class="ok">'+OKI+'You’re set for today.</p><div class="group">'+
+      '<div class="cellrow"><span>Today</span><span class="sub">'+esc(w.split(" —")[0])+'</span></div>'+
+      '<div class="cellrow"><span>Picture</span><span class="sub">'+esc(p)+'</span></div>'+
+      (S.lastGoal?'<div class="cellrow"><span>Last goal</span><span class="sub">'+(S.goalResp==="try"?"Trying it today":(S.goalResp==="not"?"Not today":"No answer"))+'</span></div>':'')+
+      '</div><p class="foot">You can close this. Enjoy the class.</p><button type="button" class="btn tint" data-act="tb" data-val="way">Change</button>'};
+  }
+  if(st==="after"){
+    if(S.ta==="feel")return {body:'<div class="q"><h3>How does your body feel now? '+badge(8)+'</h3>'+list("feel",FEELS,function(v){return S.feel===v},true)+'<p class="foot">Only you see this. You can skip any question.</p></div>'};
+    if(S.ta==="parts")return {back:["ta","feel"],body:'<div class="q"><h3>Where does it hurt?</h3>'+pills("hurt",PARTS.map(function(p){return [p,p]}),function(v){return has(S.hurt,v)})+
+      '<p class="safety">If pain continues, please tell the facilitator or your doctor.</p></div><button type="button" class="btn fill" data-act="ta" data-val="goal">Next</button>'};
+    if(S.ta==="goal")return {back:["ta",S.feel==="hurts"?"parts":"feel"],body:'<div class="q"><h3>One small goal for next time? '+badge(11)+'</h3>'+
+      list("goal",[["reach","A slightly larger reach in a movement"],["picture","Picture one more movement"],["keep","Keep things as they are"],["none","No goal this time"]],function(v){return S.goal===v},true)+'<p class="foot">There is no pass or fail. You’ll see it again next class.</p></div>'};
+    if(S.ta==="goalmv")return {back:["ta","goal"],body:'<div class="q"><h3>Which movement?</h3>'+pills("goalmv",MVS,function(v){return S.goalMv===Number(v)})+'</div>'};
+    var g={reach:"A slightly larger reach in Movement "+S.goalMv,picture:"Picture one more movement",keep:"Keep things as they are",none:"No goal this time"}[S.goal];
+    return {back:["ta",S.goal==="reach"?"goalmv":"goal"],body:'<p class="ok">'+OKI+'Kept for next time.</p><div class="card"><p class="foot">Next class</p><p class="lead"><b>'+esc(g)+'</b></p></div>'+
+      (on("book")&&!S.saved?'<button type="button" class="btn fill" data-act="open" data-val="book">Next: add today to my book</button>':'<p class="foot">You can close this.</p>')};
+  }
+  return {body:'<div class="card"><p class="lead">This tool appears before and after class.</p><p class="foot">Before class: choose how to move. After class: pick a small goal if you like.</p></div>'};
+}
+
+/* Book */
+function legend(){
+  return '<div class="group legend">'+["done","way","pictured"].map(function(t){return '<div class="cellrow">'+stamp(t)+'<span>'+STAMPTXT[t]+'</span></div>'}).join("")+'</div>';
+}
+function bookView(){
+  if(S.stage==="after"&&!S.saved){
+    return {title:"Lesson "+S.lesson,body:'<div class="q"><h3>Which movements did you do your own way? '+badge(9)+'</h3>'+
+      pills("own",MVS,function(v){return has(S.ownWay,Number(v))})+pills("own",[["none","None, I followed the video"]],function(){return has(S.ownWay,"none")},1)+
+      '<p class="foot">Picturing a movement counts too. You’ll get a stamp for today either way.</p></div><button type="button" class="btn fill" data-act="save">Add to my book</button>'};
+  }
+  if(S.bv==="moments"){
+    var last=S.book[S.book.length-1].n,mm=S.moments[last]||[];
+    return {back:["bv","home"],title:"Lesson "+last,body:'<div class="q"><h3>Did you notice anything after this lesson? '+badge(13)+'</h3>'+
+      '<div class="group">'+MOMENTS.map(function(m){var s=has(mm,m);return '<button type="button" class="row" data-act="moment" data-val="'+esc(m)+'" aria-pressed="'+s+'"><span>'+m+'</span>'+(s?CHK:'')+'</button>'}).join("")+'</div>'+
+      '<div class="group"><button type="button" class="row" data-act="moment" data-val="Nothing in particular" aria-pressed="'+has(mm,"Nothing in particular")+'"><span>Nothing in particular</span>'+(has(mm,"Nothing in particular")?CHK:'')+'</button></div>'+
+      '<p class="foot">Choose any that fit.</p></div><button type="button" class="btn fill" data-act="bv" data-val="home">Done</button>'};
+  }
+  if(S.bv==="legend")return {back:["bv","home"],title:"About stamps",body:legend()+'<p class="foot">Every lesson you do gets a stamp. Lessons you miss are simply not in the book.</p>'};
+  var n=S.book.length;
+  if(S.stage==="end"){
+    var way=S.book.filter(function(p){return has(p.m,"way")}).length,pic=S.book.filter(function(p){return has(p.m,"pictured")}).length;
+    return {body:'<div class="cert">'+stamp("done")+'<p class="foot">My Tai Chi book</p><p class="big">'+n+' lessons</p><p>'+way+' done your own way, '+pic+' with a pictured movement</p><p class="foot">Example data</p></div>'};
+  }
+  var gift="";
+  if(S.giftNow){
+    var msg=has(S.ownWay,"none")||!S.ownWay.length?"Your book now holds five lessons.":(S.ownWay.length===6?"This is the first lesson you did fully in your own way.":"You did part of today’s lesson in your own way.");
+    var ban=!bannerShown;bannerShown=true;
+    gift='<div class="banner'+(ban?' anim':'')+'" role="note"><div class="appicon">'+stamp("way")+'</div><div style="flex:1"><p class="t"><span>Added to your book</span><span>now</span></p><p><b>A note for you</b> '+badge(10)+'</p><p>'+msg+'</p></div></div>';
+  }
+  var pages='<div class="pages">'+S.book.map(function(p){return '<div class="page"><b>Lesson '+p.n+'</b><span class="stamps">'+p.m.map(function(m){return stamp(m)}).join("")+'</span></div>'}).join("")+'</div>';
+  var last=S.book[n-1],mm=S.moments[last.n]||[];
+  return {body:(S.saved&&S.stage==="after"&&!gift?'<p class="ok">'+OKI+'Added to your book.</p>':'')+gift+
+    '<p><span class="big">'+n+'</span> lessons in your book '+badge(12)+'</p>'+pages+
+    '<div class="group">'+
+    '<button type="button" class="row" data-act="bv" data-val="moments"><span>Moments after Lesson '+last.n+'</span><span style="display:flex;align-items:center;gap:6px;color:var(--label2);font-size:.9rem">'+(mm.length?esc(mm.length===1?mm[0]:mm.length+" chosen"):"Add")+CHEV+'</span></button></div>'+'<div class="keyrow" role="group" aria-label="What the stamps mean">'+["done","way","pictured"].map(function(t){return '<span>'+stamp(t)+'<em>'+STAMPTXT[t]+'</em></span>'}).join("")+'</div>'};
+}
+
+/* Circle */
+function plantSvg(n){
+  var leaves="";
+  for(var i=0;i<n;i++){
+    var y=112-i*13,side=i%2?1:-1;
+    leaves+='<path d="M60 '+y+'c'+(side*10)+' -14 '+(side*26)+' -14 '+(side*34)+' -6c'+(side*-10)+' 10 '+(side*-24)+' 12 '+(side*-34)+' 6z" fill="#95B08E" stroke="#4A6045" stroke-width="1.6"/>';
+  }
+  return '<svg viewBox="0 0 120 140" role="img" aria-label="Shared plant with '+n+' leaves"><path d="M30 122h60l-6 16H36z" fill="#D9CBB3"/><path d="M60 122V'+(112-Math.max(0,n-1)*13-6)+'" stroke="#4A6045" stroke-width="3" stroke-linecap="round"/>'+leaves+'</svg>';
+}
+function circleView(){
+  var c=S.circle;
+  if(c.status==="left")return {body:'<div class="card"><p>You have left the circle.</p><p class="foot">You can sign up again any time.</p></div><button type="button" class="btn tint" data-act="rejoin">Sign up again</button>'};
+  if(c.status==="none"){
+    if(c.step==="ask")return {body:'<div class="card"><h3>Would you like 1–3 classmates to practise with between classes? '+badge(14)+'</h3>'+privacy("Optional. Only the facilitator will see that you’re interested.",true)+'</div>'+
+      '<button type="button" class="btn fill" data-act="cstep" data-val="size">I’m interested</button><button type="button" class="btn tint" data-act="cnot">Not now</button>'+(c.notNow?'<p class="foot">No problem. You can sign up later.</p>':'')};
+    if(c.step==="size")return {back:["cstep","ask"],body:'<div class="q"><h3>How many classmates?</h3>'+list("csize",[["one","One partner"],["small","A small circle (2–3)"]],function(v){return c.size===v},true)+'</div>'};
+    if(c.step==="contact")return {back:["cstep","size"],body:'<div class="q"><h3>How would you like to keep in touch?</h3>'+pills("ccontact",CONTACTS.map(function(x){return [x,x]}),function(v){return has(c.contact,v)},2)+'<p class="foot">Choose any. The facilitator shares these only with your circle.</p></div><button type="button" class="btn fill" data-act="cstep" data-val="match"'+(c.contact.length?'':' disabled style="opacity:.45"')+'>Next</button>'};
+    if(c.step==="match")return {back:["cstep","contact"],body:'<div class="q"><h3>How should we match you?</h3>'+list("cmatch",[["choose","I’d like to choose"],["fac","The facilitator can suggest"]],function(v){return c.match===v},true)+'</div>'};
+    var max=c.size==="one"?1:3;
+    return {back:["cstep","match"],body:'<div class="q"><h3>Who would you like to practise with?</h3><div class="group"><div class="people">'+CLASSMATES.map(function(p){
+      var sel=has(c.picks,p[0]);
+      return '<button type="button" class="person" data-act="cpick" data-val="'+p[0]+'" aria-pressed="'+sel+'"><span class="ini" aria-hidden="true">'+p[0]+'</span>'+(sel?'<span class="bchk">'+CHKW+'</span>':'')+'<span>'+p[1]+'</span></button>';
+    }).join("")+'</div></div><p class="foot">Choose up to '+max+'. Only the facilitator sees who you choose. You’re matched only if they would like to practise with you too.</p></div><button type="button" class="btn fill" data-act="cdone"'+(c.picks.length?'':' disabled style="opacity:.45"')+'>Done</button>'};
+  }
+  if(c.status==="waiting")return {body:'<p class="ok">'+OKI+'Thank you.</p><div class="card"><p>You’ll be introduced next class if someone would like to practise with you too. '+badge(15)+'</p></div><p class="foot">If no one matches yet, nothing changes for you.</p>'};
+  if(c.status==="intro")return {body:'<div class="card"><h3>Your circle: A. and M. '+badge(15)+'</h3><p>The facilitator will open a small room for 5 minutes.</p></div><div class="topic"><p class="foot">To start</p><p class="lead"><b>Which movement do you like most so far?</b></p></div>'};
+  if(c.status==="break")return {body:'<div class="card"><p>You are taking a break. The circle carries on, and nothing is lost.</p></div><button type="button" class="btn tint" data-act="cback">Come back</button>'};
+  if(S.stage==="end"){
+    return {body:'<div class="card"><h3>Your circle: A. and M. '+badge(18)+'</h3><p>Your circle can keep going if you all wish.</p></div>'+
+      list("cend",[["keep","Keep my circle"],["end","End my circle"]],function(v){return c.end===v})+
+      (c.end==="keep"?'<p class="foot">If everyone keeps it, the circle carries on.</p>':'')+(c.end==="end"?'<p class="foot">Your circle has ended. Thank you for practising together.</p>':'')};
+  }
+  if(S.stage!=="between")return {body:'<div class="card"><h3>Your circle: A. and M.</h3><p class="foot">Between classes you’ll find your topic and your shared plant here.</p></div>'};
+  var sheet=c.confirmLeave?'<div class="dim" role="dialog" aria-modal="true" aria-label="Leave the circle?"><div class="sheet"><p class="msg"><b>Leave the circle?</b>Others will only see that the circle has changed.</p><button type="button" data-act="cleave">Leave the circle</button></div><div class="sheet cancel"><button type="button" data-act="cstay">Stay</button></div></div>':'';
+  return {sheet:sheet,body:'<div class="topic"><p class="foot">This week’s topic with A. and M.</p><p class="lead"><b>Where do you like to practise at home?</b></p></div>'+
+    '<div class="plant">'+plantSvg(S.leaves)+'<div style="display:flex;flex-direction:column;gap:4px"><p><span class="big">'+S.leaves+'</span> leaves this week '+badge(16)+'</p><p class="foot">Each practice from anyone in your circle adds a leaf. Names aren’t shown. The plant only grows.</p></div></div>'+
+    (S.practised?'<p class="ok">'+OKI+'A leaf was added.</p>':'<button type="button" class="btn fill" data-act="practised">I practised today</button>')+
+    '<div class="btnrow">'+badge(17)+'<button type="button" class="btn plain" data-act="cbreak">Take a break</button><button type="button" class="btn plain" data-act="caskleave">Leave the circle</button></div>'};
+}
+
+/* ---------- Page ---------- */
+function demo(){
+  var tl=STAGES.map(function(s){return '<button type="button" data-act="stage" data-val="'+s[0]+'"'+(S.stage===s[0]?' aria-current="step"':'')+'>'+s[1]+'</button>'}).join("");
+  var extra=S.circle.status==="waiting"&&on("circle")?'<button type="button" class="dbtn next" data-act="nextclass">Go to next class: introduction</button>':'';
+  return '<div class="demo" role="region" aria-label="Prototype controls"><span class="demo-label">Prototype</span><nav class="seg" aria-label="Timeline">'+tl+'</nav>'+
+    '<div class="demo-actions">'+extra+'<button type="button" class="dbtn" data-act="large" aria-pressed="'+S.large+'">Larger text</button><button type="button" class="dbtn" data-act="notes" aria-pressed="'+S.notes+'">Design notes</button><button type="button" class="dbtn" data-act="reset">Reset</button></div></div>';
+}
+function stage(){
+  var st=S.stage;
+  if(st==="between"||st==="end"){
+    var scene=st==="between"?"Between classes. No class today; the participant opens Zoom without joining a meeting.":"End of program. The eight weeks are over; the participant opens Zoom without joining a meeting.";
+    var tabs=["Home","Meetings","Contacts","Apps"].map(function(t){return '<span class="ztab'+(t==="Apps"?' on':'')+'">'+t+'</span>'}).join("");
+    var main=S.open?drawer():'<p class="hint">Choose a tool on the right.</p>';
+    return '<div class="stage"><div class="win zoomwin zhome"><div class="wbar"><span class="wdots" aria-hidden="true"><i></i><i></i><i></i></span><span class="wtitle">Zoom</span></div>'+
+      '<div class="ztabs" aria-hidden="true">'+tabs+'</div>'+
+      '<div class="wbody"><div class="hmain"><div class="hband">'+LOGO_TITLE+badge(19)+'</div><div class="hbody"><p class="note-zoom" role="note"><b>Scene</b>'+scene+'</p>'+main+'</div></div>'+rail()+'</div></div></div>';
+  }
+  var side=st==="video"?"":rail()+drawer();
+  return '<div class="stage"><div class="win zoomwin"><div class="wbar"><span class="wdots" aria-hidden="true"><i></i><i></i><i></i></span><span class="wtitle">Tele Tai Chi · Week '+S.week+'</span></div><div class="wbody">'+gallery()+side+'</div></div></div>';
+}
+function pop(){
+  if(!S.active||!S.notes||!seen[S.active])return "";
+  var x=NOTES[S.active];
+  return '<aside class="pop" role="dialog" aria-label="Design note '+S.active+'"><button type="button" class="close" data-act="nclose" aria-label="Close note">'+XI+'</button><h3><span class="nb">'+S.active+'</span>'+x.t+'</h3><dl><dt>Principle</dt><dd>'+x.p+'</dd><dt>Evidence</dt><dd>'+x.e+'</dd><dt>Design</dt><dd>'+x.g+'</dd></dl></aside>';
+}
+function render(){
+  seen={};
+  var ae=document.activeElement,fx=ae&&ae.getAttribute?[ae.getAttribute("data-act"),ae.getAttribute("data-val")]:null;
+  var html=demo()+stage();
+  html+=pop();
+  var root=document.getElementById("root");
+  root.innerHTML=html;
+  document.body.classList.toggle("hide-notes",!S.notes);
+  document.documentElement.classList.toggle("large",S.large);
+  if(fx&&fx[0]){var el=root.querySelector('[data-act="'+fx[0]+'"]'+(fx[1]!==null?'[data-val="'+fx[1]+'"]':''));if(el)el.focus({preventScroll:true});}
+}
+
+function resetClass(){
+  S.way=null;S.picture=[];S.goalResp=null;S.feel=null;S.hurt=[];S.ownWay=[];S.saved=false;S.goal=null;S.goalMv=null;S.giftNow=false;S.practised=false;S.tb="way";S.ta="feel";S.bv="home";
+}
+function defaultOpen(st){
+  if(st==="start")return "tools";
+  if(st==="before")return S.circle.status==="intro"&&on("circle")?"circle":(on("today")?"today":null);
+  if(st==="after")return on("today")?"today":(on("book")?"book":null);
+  if(st==="between")return on("circle")?"circle":(on("book")?"book":"tools");
+  if(st==="end")return on("book")?"book":(on("circle")?"circle":"tools");
+  return null;
+}
+
+document.addEventListener("click",function(ev){
+  var b=ev.target.closest("[data-act]");if(!b||b.disabled)return;
+  var a=b.getAttribute("data-act"),v=b.getAttribute("data-val"),c=S.circle;
+  switch(a){
+    case "stage":
+      S.stage=v;
+      if((v==="between"||v==="end")&&c.status==="intro")c.status="active";
+      S.open=defaultOpen(v);S.bv="home";c.confirmLeave=false;
+      break;
+    case "open":S.open=(S.open===v&&S.stage!=="between"&&S.stage!=="end")?null:v;if(v==="book"&&S.bv!=="home"&&!(S.stage==="after"&&!S.saved))S.bv="home";break;
+    case "close":S.open=null;break;
+    case "turnon":S.tools[v]="on";break;
+    case "switch":S.tools[v]=on(v)?"off":"on";break;
+    case "pause":S.tools[v]=S.tools[v]==="paused"?"on":"paused";break;
+    case "off":S.tools[v]="off";break;
+    case "tb":S.tb=v;break;
+    case "ta":S.ta=v;break;
+    case "bv":S.bv=v;break;
+    case "way":S.way=v;S.tb="pic";break;
+    case "pic":
+      if(v==="none"){S.picture=has(S.picture,"none")?[]:["none"];}
+      else{S.picture=S.picture.filter(function(x){return x!=="none"});toggle(S.picture,Number(v));}
+      break;
+    case "goalresp":S.goalResp=v;S.tb="done";break;
+    case "feel":S.feel=v;if(v!=="hurts")S.hurt=[];S.ta=v==="hurts"?"parts":"goal";break;
+    case "hurt":toggle(S.hurt,v);break;
+    case "goal":S.goal=v;if(v==="reach"){S.ta="goalmv";}else{S.goalMv=null;S.ta="done";}break;
+    case "goalmv":S.goalMv=Number(v);S.ta="done";break;
+    case "own":
+      if(v==="none"){S.ownWay=has(S.ownWay,"none")?[]:["none"];}
+      else{S.ownWay=S.ownWay.filter(function(x){return x!=="none"});toggle(S.ownWay,Number(v));}
+      break;
+    case "save":
+      S.saved=true;S.bv="home";
+      var m=["done"];
+      if(S.ownWay.length&&!has(S.ownWay,"none"))m.push("way");
+      if(S.picture.length&&!has(S.picture,"none"))m.push("pictured");
+      if(!S.book.some(function(p){return p.n===S.lesson}))S.book.push({n:S.lesson,m:m});
+      if(S.lesson===5&&!S.giftShown){S.giftShown=true;S.giftNow=true;}
+      break;
+    case "moment":
+      var last=S.book[S.book.length-1].n;S.moments[last]=S.moments[last]||[];
+      if(v==="Nothing in particular")S.moments[last]=has(S.moments[last],v)?[]:[v];
+      else{S.moments[last]=S.moments[last].filter(function(x){return x!=="Nothing in particular"});toggle(S.moments[last],v);}
+      break;
+    case "cstep":c.step=v;c.notNow=false;break;
+    case "cnot":c.notNow=true;break;
+    case "csize":c.size=v;if(v==="one"&&c.picks.length>1)c.picks=c.picks.slice(0,1);c.step="contact";break;
+    case "ccontact":
+      if(v==="Only in class"){c.contact=has(c.contact,v)?[]:[v];}
+      else{c.contact=c.contact.filter(function(x){return x!=="Only in class"});toggle(c.contact,v);}
+      break;
+    case "cmatch":c.match=v;if(v==="choose")c.step="pick";else{c.picks=[];c.status="waiting";}break;
+    case "cpick":
+      var max=c.size==="one"?1:3;
+      if(has(c.picks,v))toggle(c.picks,v);else if(c.picks.length<max)c.picks.push(v);else if(max===1)c.picks=[v];
+      break;
+    case "cdone":c.status="waiting";break;
+    case "nextclass":
+      c.status="intro";S.lesson=6;S.stage="before";resetClass();S.open="circle";
+      if(S.goal==="reach"&&S.goalMv)S.lastGoal="A slightly larger reach in Movement "+S.goalMv;
+      break;
+    case "practised":if(!S.practised){S.practised=true;S.leaves+=1;}break;
+    case "cbreak":c.status="break";break;
+    case "cback":c.status="active";break;
+    case "caskleave":c.confirmLeave=true;break;
+    case "cstay":c.confirmLeave=false;break;
+    case "cleave":c.confirmLeave=false;c.status="left";break;
+    case "rejoin":S.circle={status:"none",step:"ask",size:null,contact:[],match:null,picks:[],confirmLeave:false,end:null};break;
+    case "cend":c.end=v;break;
+    case "notes":S.notes=!S.notes;break;
+    case "large":S.large=!S.large;break;
+    case "reset":S=fresh();bannerShown=false;break;
+    case "note":S.active=S.active===Number(v)?null:Number(v);break;
+    case "nclose":S.active=null;break;
+  }
+  render();
+});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&S.active){S.active=null;render();}});
+
+render();
+})();
+</script>
+</body>
+</html>
