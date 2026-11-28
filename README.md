@@ -22,4 +22,4 @@ Open `index.html` in a desktop browser at about 1280 × 800. Use the timeline at
 
 ## Credits
 
-Logo lettering uses Yuji Boku by the Yuji Project Authors, licensed under the SIL Open Font License 1.1 (see `FONT-LICENSE-OFL.txt`). The glyphs are embedded as SVG outlines. Stamps and icons are original.
+Logo lettering uses Yuji Boku by the Yuji Project Authors, licensed under the SIL Open Font License 1.1 (see `fonts/OFL.txt`; this license covers the font only). The glyphs are embedded as SVG outlines. Stamps and icons are original.
