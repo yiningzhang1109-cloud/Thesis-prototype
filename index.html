@@ -277,7 +277,7 @@ var CONTACTS=["Phone","Text","Email","Only in class"];
 var INTRO={
   book:{what:"Collect a stamp for each lesson you do. Missed lessons are never shown.",priv:"Only you see your book."},
   today:{what:"Before class, choose how to move today. After class, pick a small goal if you like. Goals are never marked as missed.",priv:"Only you see your choices."},
-  circle:{what:"Practise with 1 to 3 classmates between classes. You choose how many, who, and how to keep in touch.",priv:"Only the facilitator sees that you signed up."}
+  circle:{what:"Practice with 1 to 3 classmates between classes. You choose how many, who, and how to keep in touch.",priv:"Only the facilitator sees that you signed up."}
 };
 
 var NOTES={
@@ -544,30 +544,30 @@ function circleView(){
   var c=S.circle;
   if(c.status==="left")return {body:'<div class="card"><p>You have left the circle.</p><p class="foot">You can sign up again any time.</p></div><button type="button" class="btn tint" data-act="rejoin">Sign up again</button>'};
   if(c.status==="none"){
-    if(c.step==="ask")return {body:'<div class="card"><h3>Would you like 1–3 classmates to practise with between classes? '+badge(14)+'</h3>'+privacy("Optional. Only the facilitator will see that you’re interested.",true)+'</div>'+
+    if(c.step==="ask")return {body:'<div class="card"><h3>Would you like 1–3 classmates to practice with between classes? '+badge(14)+'</h3>'+privacy("Optional. Only the facilitator will see that you’re interested.",true)+'</div>'+
       '<button type="button" class="btn fill" data-act="cstep" data-val="size">I’m interested</button><button type="button" class="btn tint" data-act="cnot">Not now</button>'+(c.notNow?'<p class="foot">No problem. You can sign up later.</p>':'')};
     if(c.step==="size")return {back:["cstep","ask"],body:'<div class="q"><h3>How many classmates?</h3>'+list("csize",[["one","One partner"],["small","A small circle (2–3)"]],function(v){return c.size===v},true)+'</div>'};
     if(c.step==="contact")return {back:["cstep","size"],body:'<div class="q"><h3>How would you like to keep in touch?</h3>'+pills("ccontact",CONTACTS.map(function(x){return [x,x]}),function(v){return has(c.contact,v)},2)+'<p class="foot">Choose any. The facilitator shares these only with your circle.</p></div><button type="button" class="btn fill" data-act="cstep" data-val="match"'+(c.contact.length?'':' disabled style="opacity:.45"')+'>Next</button>'};
     if(c.step==="match")return {back:["cstep","contact"],body:'<div class="q"><h3>How should we match you?</h3>'+list("cmatch",[["choose","I’d like to choose"],["fac","The facilitator can suggest"]],function(v){return c.match===v},true)+'</div>'};
     var max=c.size==="one"?1:3;
-    return {back:["cstep","match"],body:'<div class="q"><h3>Who would you like to practise with?</h3><div class="group"><div class="people">'+CLASSMATES.map(function(p){
+    return {back:["cstep","match"],body:'<div class="q"><h3>Who would you like to practice with?</h3><div class="group"><div class="people">'+CLASSMATES.map(function(p){
       var sel=has(c.picks,p[0]);
       return '<button type="button" class="person" data-act="cpick" data-val="'+p[0]+'" aria-pressed="'+sel+'"><span class="ini" aria-hidden="true">'+p[0]+'</span>'+(sel?'<span class="bchk">'+CHKW+'</span>':'')+'<span>'+p[1]+'</span></button>';
-    }).join("")+'</div></div><p class="foot">Choose up to '+max+'. Only the facilitator sees who you choose. You’re matched only if they would like to practise with you too.</p></div><button type="button" class="btn fill" data-act="cdone"'+(c.picks.length?'':' disabled style="opacity:.45"')+'>Done</button>'};
+    }).join("")+'</div></div><p class="foot">Choose up to '+max+'. Only the facilitator sees who you choose. You’re matched only if they would like to practice with you too.</p></div><button type="button" class="btn fill" data-act="cdone"'+(c.picks.length?'':' disabled style="opacity:.45"')+'>Done</button>'};
   }
-  if(c.status==="waiting")return {body:'<p class="ok">'+OKI+'Thank you.</p><div class="card"><p>You’ll be introduced next class if someone would like to practise with you too. '+badge(15)+'</p></div><p class="foot">If no one matches yet, nothing changes for you.</p>'};
+  if(c.status==="waiting")return {body:'<p class="ok">'+OKI+'Thank you.</p><div class="card"><p>You’ll be introduced next class if someone would like to practice with you too. '+badge(15)+'</p></div><p class="foot">If no one matches yet, nothing changes for you.</p>'};
   if(c.status==="intro")return {body:'<div class="card"><h3>Your circle: A. and M. '+badge(15)+'</h3><p>The facilitator will open a small room for 5 minutes.</p></div><div class="topic"><p class="foot">To start</p><p class="lead"><b>Which movement do you like most so far?</b></p></div>'};
   if(c.status==="break")return {body:'<div class="card"><p>You are taking a break. The circle carries on, and nothing is lost.</p></div><button type="button" class="btn tint" data-act="cback">Come back</button>'};
   if(S.stage==="end"){
     return {body:'<div class="card"><h3>Your circle: A. and M. '+badge(18)+'</h3><p>Your circle can keep going if you all wish.</p></div>'+
       list("cend",[["keep","Keep my circle"],["end","End my circle"]],function(v){return c.end===v})+
-      (c.end==="keep"?'<p class="foot">If everyone keeps it, the circle carries on.</p>':'')+(c.end==="end"?'<p class="foot">Your circle has ended. Thank you for practising together.</p>':'')};
+      (c.end==="keep"?'<p class="foot">If everyone keeps it, the circle carries on.</p>':'')+(c.end==="end"?'<p class="foot">Your circle has ended. Thank you for practicing together.</p>':'')};
   }
   if(S.stage!=="between")return {body:'<div class="card"><h3>Your circle: A. and M.</h3><p class="foot">Between classes you’ll find your topic and your shared plant here.</p></div>'};
   var sheet=c.confirmLeave?'<div class="dim" role="dialog" aria-modal="true" aria-label="Leave the circle?"><div class="sheet"><p class="msg"><b>Leave the circle?</b>Others will only see that the circle has changed.</p><button type="button" data-act="cleave">Leave the circle</button></div><div class="sheet cancel"><button type="button" data-act="cstay">Stay</button></div></div>':'';
-  return {sheet:sheet,body:'<div class="topic"><p class="foot">This week’s topic with A. and M.</p><p class="lead"><b>Where do you like to practise at home?</b></p></div>'+
-    '<div class="plant">'+plantSvg(S.leaves)+'<div style="display:flex;flex-direction:column;gap:4px"><p><span class="big">'+S.leaves+'</span> leaves this week '+badge(16)+'</p><p class="foot">Each practice from anyone in your circle adds a leaf. Names aren’t shown. The plant only grows.</p></div></div>'+
-    (S.practised?'<p class="ok">'+OKI+'A leaf was added.</p>':'<button type="button" class="btn fill" data-act="practised">I practised today</button>')+
+  return {sheet:sheet,body:'<div class="topic"><p class="foot">This week’s topic with A. and M.</p><p class="lead"><b>Where do you like to practice at home?</b></p></div>'+
+    '<div class="plant">'+plantSvg(S.leaves)+'<div style="display:flex;flex-direction:column;gap:4px"><p><span class="big">'+S.leaves+'</span> leaves so far '+badge(16)+'</p><p class="foot">Each practice from anyone in your circle adds a leaf. Names aren’t shown. The plant only grows.</p></div></div>'+
+    (S.practised?'<p class="ok">'+OKI+'A leaf was added.</p>':'<button type="button" class="btn fill" data-act="practised">I practiced today</button>')+
     '<div class="btnrow">'+badge(17)+'<button type="button" class="btn plain" data-act="cbreak">Take a break</button><button type="button" class="btn plain" data-act="caskleave">Leave the circle</button></div>'};
 }
 

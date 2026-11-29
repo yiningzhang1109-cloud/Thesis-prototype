@@ -6,7 +6,7 @@ My Tai Chi is imagined as a Zoom app with three optional tools:
 
 - **Today's way**: choose how to move today and, if you like, one small goal for next time. Goals are never marked as missed.
 - **My book**: a private stamp for each lesson you do, including movements done your own way or pictured in your mind. Missed lessons are never shown.
-- **Practice circle**: practise with 1 to 3 classmates between classes, with everyone choosing who, how many and how to keep in touch.
+- **Practice circle**: practice with 1 to 3 classmates between classes, with everyone choosing who, how many and how to keep in touch.
 
 Every tool is off by default and can be paused or turned off at any time without changing the class.
 
